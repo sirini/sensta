@@ -48,6 +48,7 @@ class PostViewViewModel @Inject constructor(
     val tagSuggestions: State<List<NuboTagSuggestion>> get() = _tagSuggestions
     private var tagSuggestionJob: Job? = null
     private var tagSuggestionQuery = ""
+    private var postLoadJob: Job? = null
 
     init {
         viewModelScope.launch {
@@ -60,7 +61,9 @@ class PostViewViewModel @Inject constructor(
 
     // 게시글 내용 가져오기
     private fun loadPostView(postUid: Int) {
-        viewModelScope.launch {
+        postLoadJob?.cancel()
+        _post.value = NuboResponse.Loading
+        postLoadJob = viewModelScope.launch {
             val requestRevision = boardStateSync.revision
             // 이미 열람한 적 있으면 조회수 올리지 않기
             var needUpdateHit = true

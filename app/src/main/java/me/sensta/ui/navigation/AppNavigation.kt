@@ -149,6 +149,11 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
     val view = LocalView.current
 
+    LaunchedEffect(startDestination, initialPushEvent?.postUid) {
+        initialPushEvent?.postUid?.takeIf { startDestination == Screen.View.route && it > 0 }
+            ?.let(commonViewModel::updatePostUid)
+    }
+
     DisposableEffect(view, isHomeRoute, isDarkTheme) {
         val window = view.context.findActivity()?.window
         val insetsController = window?.let { WindowCompat.getInsetsController(it, view) }
@@ -305,7 +310,7 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
                         UserChatScreen(openMessageInitially = true)
                     }
                     composable(Screen.View.route) {
-                        ViewScreen(initialPostUid = initialPushEvent?.postUid ?: 0)
+                        ViewScreen()
                     }
                     composable(Screen.Version.route) { VersionScreen() }
                 }
