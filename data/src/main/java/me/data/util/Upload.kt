@@ -7,6 +7,17 @@ import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.MultipartBody
 import okhttp3.RequestBody.Companion.asRequestBody
 import java.io.File
+import java.util.Locale
+
+internal fun uploadImageSuffix(displayName: String?, mimeType: String?): String {
+    val extension = displayName?.substringAfterLast('.', "")?.lowercase(Locale.ROOT)
+    if (extension in setOf("jpg", "jpeg", "png", "webp")) return ".$extension"
+    return when (mimeType?.substringBefore(';')?.lowercase(Locale.ROOT)) {
+        "image/png" -> ".png"
+        "image/webp" -> ".webp"
+        else -> ".jpg"
+    }
+}
 
 object Upload {
     data class PreparedFile(
@@ -22,11 +33,8 @@ object Upload {
     fun prepareImage(context: Context, uri: Uri, name: String): PreparedFile? {
         val resolver = context.contentResolver
         val displayName = getDisplayName(context, uri)
-        val suffix = displayName
-            ?.substringAfterLast('.', missingDelimiterValue = "")
-            ?.takeIf { it.matches(Regex("[A-Za-z0-9]{1,10}")) }
-            ?.let { ".$it" }
-            ?: ".jpg"
+        val mimeType = runCatching { resolver.getType(uri) }.getOrNull()
+        val suffix = uploadImageSuffix(displayName, mimeType)
         val temporaryFile = File.createTempFile("sensta-upload-", suffix, context.cacheDir)
 
         return try {
@@ -39,17 +47,17 @@ object Upload {
                 temporaryFile.outputStream().use { output -> input.copyTo(output) }
             }
 
-            val mediaType = resolver.getType(uri)
+            val mediaType = mimeType
                 ?.toMediaTypeOrNull()
-                ?: if (suffix.equals(".jpg", ignoreCase = true) ||
-                    suffix.equals(".jpeg", ignoreCase = true)
-                ) {
-                    "image/jpeg".toMediaTypeOrNull()
-                } else {
-                    "image/*".toMediaTypeOrNull()
+                ?: when (suffix) {
+                    ".png" -> "image/png".toMediaTypeOrNull()
+                    ".webp" -> "image/webp".toMediaTypeOrNull()
+                    else -> "image/jpeg".toMediaTypeOrNull()
                 }
             val requestBody = temporaryFile.asRequestBody(mediaType)
-            val uploadName = displayName ?: temporaryFile.name
+            val uploadName = displayName?.let { fileName ->
+                if (fileName.substringAfterLast('.', "").isEmpty()) "$fileName$suffix" else fileName
+            } ?: temporaryFile.name
             PreparedFile(
                 part = MultipartBody.Part.createFormData(name, uploadName, requestBody),
                 temporaryFile = temporaryFile

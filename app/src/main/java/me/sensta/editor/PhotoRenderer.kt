@@ -10,6 +10,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.net.Uri
+import android.provider.OpenableColumns
 import androidx.exifinterface.media.ExifInterface
 import java.io.File
 
@@ -19,11 +20,15 @@ object PhotoRenderer {
 
     fun render(context: Context, photo: EditablePhoto): Uri {
         val mustStripLocation = ExifMetadata.hasSensitiveLocation(context, photo.originalUri)
-        if (!photo.needsRendering && photo.croppedUri == null && !mustStripLocation) {
+        val mustTranscode = shouldTranscodeForUpload(
+            context.contentResolver.getType(photo.originalUri),
+            originalFileName(context, photo.originalUri)
+        )
+        if (!photo.needsRendering && photo.croppedUri == null && !mustStripLocation && !mustTranscode) {
             return photo.originalUri
         }
         if (!photo.needsRendering && photo.croppedUri == null &&
-            mustStripLocation && isJpeg(context, photo.originalUri)
+            mustStripLocation && !mustTranscode && isJpeg(context, photo.originalUri)
         ) {
             return createPrivacySafeJpegCopy(context, photo.originalUri)
         }
@@ -53,6 +58,18 @@ object PhotoRenderer {
             working.recycle()
         }
         return outputUri
+    }
+
+    private fun originalFileName(context: Context, uri: Uri): String? {
+        if (uri.scheme == "file") return uri.lastPathSegment
+        return runCatching {
+            context.contentResolver.query(
+                uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null
+            )?.use { cursor ->
+                val index = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (index >= 0 && cursor.moveToFirst()) cursor.getString(index) else null
+            }
+        }.getOrNull() ?: uri.lastPathSegment
     }
 
     private fun createPrivacySafeJpegCopy(context: Context, sourceUri: Uri): Uri {

@@ -347,7 +347,7 @@ class NuboBoardRepositoryImpl @Inject constructor(
                 preparedFiles += prepared
             }
         }
-        if (preparedFiles.size != param.attachments.size) {
+        if (!hasExpectedUploadedImages(param.attachments.size, preparedFiles.size)) {
             preparedFiles.cleanUp()
             return NuboResponse.Error("사진 업로드를 준비하지 못했습니다")
         }
@@ -387,3 +387,6 @@ private fun String.toAuthorizationHeader() = if (isBlank()) "" else "Bearer $thi
 
 // 업로드 완료 여부와 관계없이 앱 캐시에 복사한 임시 파일을 정리한다.
 private fun List<Upload.PreparedFile>.cleanUp() = forEach { it.cleanUp() }
+
+internal fun hasExpectedUploadedImages(expectedCount: Int, actualCount: Int): Boolean =
+    expectedCount > 0 && actualCount == expectedCount
