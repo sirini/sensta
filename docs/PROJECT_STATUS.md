@@ -7,7 +7,8 @@
   2.1.6(`versionCode 29`)의 서명된 AAB를 Play Console에 업로드했으며 심사·배포 상태와 안정성 지표를
   확인한다. 운영에서 확인한 Android 사진 업로드 응답 제한과 iOS 대비 핵심 기능 누락은
   2.1.7(`versionCode 30`)에서 교정했다. 게시글 삭제 전 세션 갱신을 추가한 2.1.9(`versionCode 32`)는
-  업로드 키와 Firebase 운영 설정을 연결한 뒤 실제 기기 QA와 Play Console 제출을 진행한다.
+  Windows에서 업로드 키와 Firebase 운영 설정으로 서명된 AAB를 생성했다. 실제 기기 QA와 Play Console
+  제출이 남아 있다.
 
 ## 결정
 
@@ -123,8 +124,13 @@
 
 ## 검증
 
-- 2.1.9 `test`, `lintDebug`, `bundleRelease`를 통과했다. 현재 환경에는 업로드 서명값과
-  `google-services.json`이 없어 생성된 AAB는 서명되지 않았으며 Play 제출 전에 재빌드해야 한다.
+- 2.1.9 커밋 `bd69985`의 깨끗한 Windows 체크아웃에서 `test`를 통과했다. 이후 사진 형식 변환,
+  업로드 파일 확장자와 첨부 누락 방지 처리를 연결한 작업 폴더에서도 전체 `test`를 통과했다.
+- Windows 기본 작업 폴더에서 `lintDebug`, `bundleRelease`를 통과했다. Firebase 운영 설정을 포함한
+  Release AAB는 `me.sensta`, versionCode 32·versionName 2.1.9로 생성됐고 기존 업로드 키로 서명되어
+  `jarsigner -verify`의 `jar verified.`를 확인했다. 업로드 인증서 SHA-256은
+  `3A:83:50:C3:1F:C5:93:B6:3B:9B:37:ED:24:70:55:BF:C9:1D:58:90:4F:17:06:91:F2:AF:9B:B9:6F:3A:26:AC`이며
+  AAB SHA-256은 `5c7b1e268607208afb727fd129eddc4eb835a4dc14f455f2346582a3ea5760f9`이다.
 - 2.1.7 `./scripts/check.sh`의 전체 `test`, `lintDebug`, Debug·QA·Release APK와 Release AAB build를
   통과했다. 업로드 전용 120초 읽기·쓰기 제한과 일반 요청의 기존 10초 제한, 가입 정책·초대 코드,
   비밀번호 재설정 JSON, 편집 설정·태그 추천·공개 통계와 대화 목록 계약을 회귀 테스트로 확인했다.
