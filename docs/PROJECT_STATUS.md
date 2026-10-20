@@ -6,9 +6,9 @@
   2.1.5(`versionCode 28`)의 Google Play 업데이트를 완료했다. 이후 1:1 메시지 개선을 담은
   2.1.6(`versionCode 29`)의 서명된 AAB를 Play Console에 업로드했으며 심사·배포 상태와 안정성 지표를
   확인한다. 운영에서 확인한 Android 사진 업로드 응답 제한과 iOS 대비 핵심 기능 누락은
-  2.1.7(`versionCode 30`)에서 교정했다. 게시글 삭제 전 세션 갱신을 추가한 2.1.9(`versionCode 32`)는
-  Windows에서 업로드 키와 Firebase 운영 설정으로 서명된 AAB를 생성했다. 실제 기기 QA와 Play Console
-  제출이 남아 있다.
+  2.1.7(`versionCode 30`)에서 교정했다. 게시글 삭제 전 세션 갱신을 추가한 2.1.9(`versionCode 32`)에 이어
+  게시글 상세 및 사진 업로드 수정을 담은 2.1.10(`versionCode 33`)의 서명된 AAB를 생성했다. 실제 기기
+  업로드 QA와 Play Console 제출이 남아 있다.
 
 ## 결정
 
@@ -124,6 +124,10 @@
 
 ## 검증
 
+- 2.1.10은 Windows에서 전체 `test`, `:app:lintRelease`, `:app:bundleRelease`를 통과했다. 운영 Firebase
+  설정과 기존 업로드 키로 서명한 `D:\github\sensta-2.1.10.aab`의 SHA-256은
+  `7c284408e5727fe6fcde31070f1eb786c628d02475d2325be19cf51f04c31f00`이며, 업로드 인증서
+  SHA-256은 이전 2.1.9와 일치한다. Play Console 제출은 아직 하지 않았다.
 - 2.1.9 커밋 `bd69985`의 깨끗한 Windows 체크아웃에서 `test`를 통과했다. 이후 사진 형식 변환,
   업로드 파일 확장자와 첨부 누락 방지 처리를 연결한 작업 폴더에서도 전체 `test`를 통과했다.
 - Windows 기본 작업 폴더에서 `lintDebug`, `bundleRelease`를 통과했다. Firebase 운영 설정을 포함한

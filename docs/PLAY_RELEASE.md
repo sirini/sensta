@@ -3,15 +3,26 @@
 ## 현재 빌드 기준
 
 - 패키지: `me.sensta`
-- 버전: `2.1.9` (`versionCode 32`)
+- 버전: `2.1.10` (`versionCode 33`)
 - 최소 Android: 8(API 26)
 - 컴파일 SDK: Android 17(API 37)
 - 대상 Android: 16(API 36)
-- 결과물: `app/build/outputs/bundle/release/app-release.aab`
-- 커밋 `bd69985`에서 생성한 AAB SHA-256: `5c7b1e268607208afb727fd129eddc4eb835a4dc14f455f2346582a3ea5760f9`
+- 결과물: `D:\github\sensta-2.1.10.aab`
+- AAB SHA-256: `7c284408e5727fe6fcde31070f1eb786c628d02475d2325be19cf51f04c31f00`
 - 권한: 인터넷, Android 13 이상의 알림
 - 자동 백업과 평문 HTTP: 비활성화
 - 릴리스 코드·리소스 축소: 활성화
+
+## 2.1.10 변경사항 노트
+
+권장 출시명은 `2.1.10 (33)`이다. 아래 문안을 Play Console의 한국어 변경사항에 사용한다.
+
+```text
+<ko-KR>
+다른 게시글을 선택해도 이전 글이 보이던 문제를 수정했습니다.
+일부 사진 형식을 업로드 전에 변환하고, 첨부가 누락된 게시글의 업로드를 막았습니다.
+</ko-KR>
+```
 
 ## 2.1.9 변경사항 노트
 
@@ -259,7 +270,7 @@ Data safety에는 실제 운영 서버 동작을 다시 확인한 뒤 적어도 
 
 1. [운영 서버 배포](SERVER_DEPLOYMENT.md)에 따라 Sensta 2.0 계약을 포함한 NUBO·GOAPI 릴리스를
    `sensta.me`에 먼저 반영한다.
-2. 기존 Play 앱의 패키지와 최신 버전 코드를 확인하고 2.1.9의 `versionCode 32`가 더 큰지 확인한다.
+2. 기존 Play 앱의 패키지와 최신 버전 코드를 확인하고 2.1.10의 `versionCode 33`이 더 큰지 확인한다.
 3. Firebase 운영 설정, 업로드 인증서와 위 SHA-256이 일치하는 서명된 AAB를 사용한다.
 4. [Galaxy 실제 기기 테스트](DEVICE_TESTING.md)와 Play 내부 테스트에서 핵심 시나리오와 비정상 종료·ANR을 확인한다.
 5. 회사 사진 사용자 그룹으로 비공개 테스트와 피드백 수집을 진행한다.
