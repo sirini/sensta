@@ -3,15 +3,83 @@
 ## 현재 빌드 기준
 
 - 패키지: `me.sensta`
-- 버전: `2.1.10` (`versionCode 33`)
+- 버전: `2.2.0` (`versionCode 34`)
 - 최소 Android: 8(API 26)
 - 컴파일 SDK: Android 17(API 37)
 - 대상 Android: 16(API 36)
-- 결과물: `D:\github\sensta-2.1.10.aab`
-- AAB SHA-256: `7c284408e5727fe6fcde31070f1eb786c628d02475d2325be19cf51f04c31f00`
+- 결과물: 서명한 2.2.0 AAB는 아직 없다. 아래 순서대로 만든다.
+- 직전 서명 결과물: 2.1.10 AAB, SHA-256 `7c284408e5727fe6fcde31070f1eb786c628d02475d2325be19cf51f04c31f00`
 - 권한: 인터넷, Android 13 이상의 알림
 - 자동 백업과 평문 HTTP: 비활성화
 - 릴리스 코드·리소스 축소: 활성화
+
+## 출시용 AAB 만들기
+
+Linux(이 저장소를 받은 PC) 기준이다. JDK와 Android SDK는 `./scripts/bootstrap-wsl.sh`가 설치한다.
+
+### 1. 한 번만 준비하기
+
+1. Firebase Console의 **프로젝트 설정 > 일반 > 내 앱**에서 `google-services.json`을 받아
+   `app/google-services.json`에 둔다. `me.sensta`와 `me.sensta.debug`가 모두 들어 있어야 한다.
+   파일이 없어도 빌드는 되지만 실시간 알림 대신 주기 조회로 동작하므로 출시본에는 꼭 넣는다.
+2. 업로드 키의 별칭을 확인한다. 저장소 비밀번호를 물어보고, `Alias name` 또는 `별칭 이름`에 나온다.
+
+   ```bash
+   source ./scripts/android-env.sh
+   $JAVA_HOME/bin/keytool -list -v -keystore ~/github/sensta-release-key.jks
+   ```
+
+   함께 나오는 SHA-1·SHA-256이 Play Console **앱 서명** 화면의 **업로드 키 인증서**와 같아야 한다.
+3. `~/.gradle/gradle.properties`에 아래 네 줄을 넣고 `chmod 600 ~/.gradle/gradle.properties`를 실행한다.
+   경로에 `~`를 쓰면 안 된다. 키 비밀번호를 따로 정하지 않았다면 저장소 비밀번호와 같다.
+
+   ```properties
+   SENSTA_STORE_FILE=/절대/경로/sensta-release-key.jks
+   SENSTA_STORE_PASSWORD=저장소-비밀번호
+   SENSTA_KEY_ALIAS=업로드-키-별칭
+   SENSTA_KEY_PASSWORD=키-비밀번호
+   ```
+
+### 2. 빌드하고 서명 확인하기
+
+```bash
+git pull
+source ./scripts/android-env.sh
+./gradlew bundleRelease
+$JAVA_HOME/bin/jarsigner -verify app/build/outputs/bundle/release/app-release.aab
+```
+
+`jar verified.`가 나와야 한다. `jar is unsigned.`면 서명 값 네 개 중 빠진 것이 있다. 올릴 파일은
+`app/build/outputs/bundle/release/app-release.aab`이다.
+
+### 3. Play Console에 올리기
+
+먼저 **내부 테스트**에 올려 실제 휴대전화에서 확인한 뒤 프로덕션으로 승격한다. 버전 코드가 이미 쓰였다는
+오류가 나오면 `app/build.gradle.kts`의 `versionCode`를 올리고 다시 빌드한다.
+
+2.2.0에서 휴대전화로 꼭 확인할 것:
+
+- 로그인 후 사진·소식·댓글에 리액션 남기기, 다른 것으로 바꾸기, 취소하기
+- 홈 사진을 두 번 눌러 좋아요 남기기, 넘길 때와 멈췄을 때의 움직임
+- 소식 목록 끝까지 넘기기, 기사 열기, 원문 링크, 태그, 댓글 쓰기
+- 소식에 달린 댓글 알림을 눌러 해당 기사가 열리는지
+- 사진 업로드, Google 로그인, 푸시 알림
+
+## 2.2.0 변경사항 노트
+
+권장 출시명은 `2.2.0 (34)`이다. 아래 문안을 Play Console의 한국어 변경사항에 사용한다.
+
+```text
+<ko-KR>
+사진을 더 크게, 마음은 더 다양하게 나눠 보세요.
+
+• 좋아요 외에 20가지 리액션을 사진과 댓글에 남기기
+• 카메라와 사진, IT 소식을 앱에서 바로 읽는 소식 탭 추가
+• 사진을 두 번 눌러 빠르게 좋아요
+• 사진을 자르지 않고 원래 비율로 감상
+• sensta.me와 어울리는 차분한 전시장 분위기로 디자인 개편
+</ko-KR>
+```
 
 ## 2.1.10 변경사항 노트
 
@@ -270,7 +338,7 @@ Data safety에는 실제 운영 서버 동작을 다시 확인한 뒤 적어도 
 
 1. [운영 서버 배포](SERVER_DEPLOYMENT.md)에 따라 Sensta 2.0 계약을 포함한 NUBO·GOAPI 릴리스를
    `sensta.me`에 먼저 반영한다.
-2. 기존 Play 앱의 패키지와 최신 버전 코드를 확인하고 2.1.10의 `versionCode 33`이 더 큰지 확인한다.
+2. 기존 Play 앱의 패키지와 최신 버전 코드를 확인하고 2.2.0의 `versionCode 34`가 더 큰지 확인한다.
 3. Firebase 운영 설정, 업로드 인증서와 위 SHA-256이 일치하는 서명된 AAB를 사용한다.
 4. [Galaxy 실제 기기 테스트](DEVICE_TESTING.md)와 Play 내부 테스트에서 핵심 시나리오와 비정상 종료·ANR을 확인한다.
 5. 회사 사진 사용자 그룹으로 비공개 테스트와 피드백 수집을 진행한다.

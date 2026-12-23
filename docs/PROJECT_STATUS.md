@@ -1,4 +1,4 @@
-# Sensta 2.1 프로젝트 상태
+# Sensta 2.2 프로젝트 상태
 
 ## 현재 목표
 
@@ -9,6 +9,8 @@
   2.1.7(`versionCode 30`)에서 교정했다. 게시글 삭제 전 세션 갱신을 추가한 2.1.9(`versionCode 32`)에 이어
   게시글 상세 및 사진 업로드 수정을 담은 2.1.10(`versionCode 33`)의 서명된 AAB를 생성했다. 실제 기기
   업로드 QA와 Play Console 제출이 남아 있다.
+- 2.2.0(`versionCode 34`)에서 리액션, 소식 탭과 전시 디자인을 구현했다. 서명된 AAB 생성과 실제 기기
+  확인이 남아 있다. 순서는 [출시용 AAB 만들기](PLAY_RELEASE.md#출시용-aab-만들기)에 있다.
 
 ## 결정
 
@@ -33,8 +35,18 @@
 - 현재 `sensta.me`의 수동 GOAPI 운영은 `/var/www/sensta.me`에서
   `NUBO_ENV_FILE="$PWD/.env" ./bin/goapi`로 실행하며 `/etc/nubo/nubo.env`는 사용하지 않는다.
 
+- 2.2부터 색상과 제목 글꼴은 sensta.me의 `nubo-exhibit` 스킨을 기준으로 한다. 유채색은 리액션과 새
+  알림을 뜻하는 빨간 점 하나만 쓰고, 이전의 따뜻한 색상·Roboto Slab·Oleo Script는 더 쓰지 않는다.
+- 리액션 종류와 순서는 웹과 같은 20종이다. 화면을 먼저 바꾸고 서버 응답으로 확정하며, 홈에서 두 번
+  누르기는 남기기만 하고 취소하지 않는다.
+- push payload에는 게시판 정보가 없다. 사진으로 열지 못한 글이 소식이면 기사 화면으로 넘긴다.
+
 ## 완료
 
+- 2.2.0: 사진·소식·댓글 리액션, 소식 목록·기사·홈 소식 띠, 원래 비율의 작품 상세와 탐색 그리드, 전시
+  테마를 추가했다. GOAPI 2.0.3의 기존 API만 사용해 서버 변경은 없다. 운영 서버의 공개 데이터를 JVM
+  (Robolectric)에서 그려 홈·소식·기사·탐색·상세의 밝은·어두운 화면을 확인했다. 실제 기기에서의
+  동작과 로그인한 상태의 리액션 전송은 아직 확인하지 않았다.
 - WSL 사용자 홈에 Temurin JDK 17과 Android SDK 37, Build Tools 37, Platform Tools를 설치했다.
 - API 37로 컴파일하고 API 36 및 Android 8 이상을 대상으로 세 모듈을 현대화했다.
 - Hilt·Room annotation processing을 KSP로 이관했다.
