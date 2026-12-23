@@ -6,12 +6,13 @@ import kotlinx.coroutines.channels.BufferOverflow
 import me.domain.model.board.NuboBoardViewResponse
 import me.domain.model.board.NuboComment
 import me.domain.model.board.NuboPost
+import me.domain.model.board.NuboReactionState
 import me.domain.model.common.NuboTag
 import javax.inject.Inject
 import javax.inject.Singleton
 
 sealed interface BoardMutation {
-    data class PostLikeChanged(val postUid: Int, val liked: Boolean) : BoardMutation
+    data class PostReactionChanged(val postUid: Int, val state: NuboReactionState) : BoardMutation
     data class PostCommentCountChanged(val postUid: Int, val delta: Int) : BoardMutation
     data class PostEdited(
         val postUid: Int,
@@ -22,7 +23,7 @@ sealed interface BoardMutation {
 
     data class PostRemoved(val postUid: Int) : BoardMutation
     data class CommentAdded(val comment: NuboComment) : BoardMutation
-    data class CommentLikeChanged(val commentUid: Int, val liked: Boolean) : BoardMutation
+    data class CommentReactionChanged(val commentUid: Int, val state: NuboReactionState) : BoardMutation
     data class CommentEdited(val commentUid: Int, val content: String) : BoardMutation
     data class CommentRemoved(
         val commentUid: Int,
@@ -43,14 +44,17 @@ class BoardStateSync @Inject constructor() {
     )
     val mutations = _mutations.asSharedFlow()
 
-    private data class LikeState(
-        val liked: Boolean,
-        val expectedCount: Int?,
+    private data class LocalReaction(
+        val state: NuboReactionState,
+        val settled: Boolean,
         val revision: Long
-    )
+    ) {
+        // 요청이 끝나기 전이거나, 끝나기 전에 시작한 조회의 응답이면 로컬 상태가 더 새롭다.
+        fun resolve(server: NuboReactionState, requestRevision: Long): NuboReactionState =
+            if (!settled || requestRevision < revision) state else server
+    }
 
-    private val likedPosts = mutableMapOf<Int, LikeState>()
-    private val knownPostLikeCounts = mutableMapOf<Int, Int>()
+    private val postReactions = mutableMapOf<Int, LocalReaction>()
     private val editedPosts = mutableMapOf<Int, BoardMutation.PostEdited>()
     private val removedPosts = mutableSetOf<Int>()
     private data class PendingCommentCount(
@@ -64,8 +68,7 @@ class BoardStateSync @Inject constructor() {
     private val knownCommentCounts = mutableMapOf<Int, Int>()
     private val pendingCommentCounts = mutableMapOf<Int, PendingCommentCount>()
     private val addedComments = mutableMapOf<Int, MutableMap<Int, NuboComment>>()
-    private val likedComments = mutableMapOf<Int, LikeState>()
-    private val knownCommentLikeCounts = mutableMapOf<Int, Int>()
+    private val commentReactions = mutableMapOf<Int, LocalReaction>()
     private val editedComments = mutableMapOf<Int, String>()
     private data class RemovedCommentState(val postUid: Int, val keepPlaceholder: Boolean)
 
@@ -74,18 +77,11 @@ class BoardStateSync @Inject constructor() {
     @get:Synchronized
     val revision: Long get() = stateRevision
 
+    /** settled는 서버가 확정했거나 실패해서 되돌린 상태임을 뜻한다. */
     @Synchronized
-    fun changePostLike(postUid: Int, liked: Boolean, expectedLikeCount: Int? = null) {
-        val revision = advanceRevision()
-        likedPosts[postUid] = LikeState(
-            liked = liked,
-            expectedCount = expectedLikeCount?.coerceAtLeast(0)
-                ?: knownPostLikeCounts[postUid]?.let { count ->
-                    (count + if (liked) 1 else -1).coerceAtLeast(0)
-                },
-            revision = revision
-        )
-        emit(BoardMutation.PostLikeChanged(postUid, liked))
+    fun changePostReaction(postUid: Int, state: NuboReactionState, settled: Boolean) {
+        postReactions[postUid] = LocalReaction(state, settled, advanceRevision())
+        emit(BoardMutation.PostReactionChanged(postUid, state))
     }
 
     @Synchronized
@@ -113,17 +109,9 @@ class BoardStateSync @Inject constructor() {
     }
 
     @Synchronized
-    fun changeCommentLike(commentUid: Int, liked: Boolean, expectedLikeCount: Int? = null) {
-        val revision = advanceRevision()
-        likedComments[commentUid] = LikeState(
-            liked = liked,
-            expectedCount = expectedLikeCount?.coerceAtLeast(0)
-                ?: knownCommentLikeCounts[commentUid]?.let { count ->
-                    (count + if (liked) 1 else -1).coerceAtLeast(0)
-                },
-            revision = revision
-        )
-        emit(BoardMutation.CommentLikeChanged(commentUid, liked))
+    fun changeCommentReaction(commentUid: Int, state: NuboReactionState, settled: Boolean) {
+        commentReactions[commentUid] = LocalReaction(state, settled, advanceRevision())
+        emit(BoardMutation.CommentReactionChanged(commentUid, state))
     }
 
     @Synchronized
@@ -152,7 +140,7 @@ class BoardStateSync @Inject constructor() {
             val confirmedUids = pendingComments.keys.filter(commentsByUid::containsKey)
             confirmedUids.forEach { commentUid ->
                 pendingComments.remove(commentUid)
-                likedComments.remove(commentUid)
+                commentReactions.remove(commentUid)
                 editedComments.remove(commentUid)
             }
             if (pendingComments.isEmpty()) addedComments.remove(postUid)
@@ -178,16 +166,9 @@ class BoardStateSync @Inject constructor() {
         if (post.uid in removedPosts) return null
 
         var result = post
-        likedPosts[post.uid]?.let { likeState ->
-            if (requestRevision < likeState.revision || result.liked != likeState.liked) {
-                result = result.copy(
-                    liked = likeState.liked,
-                    like = likeState.expectedCount
-                        ?: (result.like + if (likeState.liked) 1 else -1).coerceAtLeast(0)
-                )
-            }
+        postReactions[post.uid]?.let { local ->
+            result = result.copy(reactions = local.resolve(result.reactions, requestRevision))
         }
-        knownPostLikeCounts[post.uid] = result.like
         pendingCommentCounts[post.uid]?.let { pending ->
             if (pending.settled && requestRevision >= pending.revision) {
                 pendingCommentCounts[post.uid] = pending.copy(expected = result.comment)
@@ -250,16 +231,11 @@ class BoardStateSync @Inject constructor() {
                 true -> comment.copy(content = "(deleted)")
                 null -> {
                     var result = comment
-                    likedComments[comment.uid]?.let { likeState ->
-                        if (requestRevision < likeState.revision || result.liked != likeState.liked) {
-                            result = result.copy(
-                                liked = likeState.liked,
-                                like = likeState.expectedCount
-                                    ?: (result.like + if (likeState.liked) 1 else -1).coerceAtLeast(0)
-                            )
-                        }
+                    commentReactions[comment.uid]?.let { local ->
+                        result = result.copy(
+                            reactions = local.resolve(result.reactions, requestRevision)
+                        )
                     }
-                    knownCommentLikeCounts[comment.uid] = result.like
                     editedComments[comment.uid]?.let { content ->
                         result = result.copy(content = content)
                     }
@@ -295,9 +271,8 @@ class BoardStateSync @Inject constructor() {
 }
 
 fun NuboPost.applyMutation(mutation: BoardMutation): NuboPost? = when (mutation) {
-    is BoardMutation.PostLikeChanged -> if (uid != mutation.postUid || liked == mutation.liked) this else copy(
-        liked = mutation.liked,
-        like = (like + if (mutation.liked) 1 else -1).coerceAtLeast(0)
+    is BoardMutation.PostReactionChanged -> if (uid != mutation.postUid) this else copy(
+        reactions = mutation.state
     )
     is BoardMutation.PostCommentCountChanged -> if (uid != mutation.postUid) this else copy(
         comment = (comment + mutation.delta).coerceAtLeast(0)
@@ -325,11 +300,8 @@ fun NuboBoardViewResponse.applyMutation(mutation: BoardMutation): NuboBoardViewR
 
 fun List<NuboComment>.applyCommentMutation(mutation: BoardMutation): List<NuboComment> = when (mutation) {
     is BoardMutation.CommentAdded -> if (any { it.uid == mutation.comment.uid }) this else this + mutation.comment
-    is BoardMutation.CommentLikeChanged -> map { comment ->
-        if (comment.uid != mutation.commentUid || comment.liked == mutation.liked) comment else comment.copy(
-            liked = mutation.liked,
-            like = (comment.like + if (mutation.liked) 1 else -1).coerceAtLeast(0)
-        )
+    is BoardMutation.CommentReactionChanged -> map { comment ->
+        if (comment.uid == mutation.commentUid) comment.copy(reactions = mutation.state) else comment
     }
     is BoardMutation.CommentEdited -> map { comment ->
         if (comment.uid == mutation.commentUid) comment.copy(content = mutation.content) else comment

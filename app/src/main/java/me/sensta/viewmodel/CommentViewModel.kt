@@ -10,16 +10,16 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
-import me.data.env.Env
+import me.domain.model.board.NuboBoard
 import me.domain.model.board.NuboComment
 import me.domain.model.board.NuboModifyCommentParam
+import me.domain.model.board.NuboReactionState
 import me.domain.model.common.NuboWriter
 import me.domain.repository.NuboResponse
 import me.domain.repository.handle
 import me.domain.usecase.auth.GetUserInfoUseCase
 import me.domain.usecase.board.RemoveCommentUseCase
 import me.domain.usecase.board.ModifyCommentUseCase
-import me.domain.usecase.board.UpdateLikeCommentUseCase
 import me.domain.usecase.board.WriteCommentUseCase
 import me.domain.usecase.view.GetCommentListUseCase
 import me.sensta.viewmodel.uievent.CommentUiEvent
@@ -36,7 +36,6 @@ class CommentViewModel @Inject constructor(
     private val getCommentListUseCase: GetCommentListUseCase,
     private val removeCommentUseCase: RemoveCommentUseCase,
     private val modifyCommentUseCase: ModifyCommentUseCase,
-    private val updateLikeCommentUseCase: UpdateLikeCommentUseCase,
     private val writeCommentUseCase: WriteCommentUseCase,
     private val boardStateSync: BoardStateSync
 ) : ViewModel() {
@@ -47,8 +46,11 @@ class CommentViewModel @Inject constructor(
     private val _uiEvent = MutableSharedFlow<CommentUiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
     private var loadedPostUid: Int? = null
+
+    // 지금 보고 있는 댓글 목록이 속한 게시판. 수정과 삭제도 이 게시판으로 보낸다.
+    var board: NuboBoard = NuboBoard.PHOTO
+        private set
     private var commentLoadJob: Job? = null
-    private val pendingLikeComments = mutableSetOf<Int>()
 
     init {
         viewModelScope.launch {
@@ -57,14 +59,15 @@ class CommentViewModel @Inject constructor(
     }
 
     // 댓글 목록 가져오기
-    private fun loadComments(postUid: Int, settlePending: Boolean = false) {
+    private fun loadComments(postUid: Int, board: NuboBoard, settlePending: Boolean = false) {
         commentLoadJob?.cancel()
+        this.board = board
         loadedPostUid = postUid
         if (!settlePending) _comments.value = NuboResponse.Loading
         val requestRevision = boardStateSync.revision
         commentLoadJob = viewModelScope.launch {
             val token = getUserInfoUseCase().first().token
-            getCommentListUseCase(postUid = postUid, token = token).collect { response ->
+            getCommentListUseCase(postUid, token, board).collect { response ->
                 when (response) {
                     is NuboResponse.Loading -> {
                         if (!settlePending) _comments.value = response
@@ -86,63 +89,14 @@ class CommentViewModel @Inject constructor(
         }
     }
 
-    // 댓글에 좋아요 클릭하기
-    fun like(commentUid: Int, liked: Boolean, currentLikeCount: Int? = null) {
-        if (!pendingLikeComments.add(commentUid)) return
-        val currentComment = (_comments.value as? NuboResponse.Success)
-            ?.data
-            ?.firstOrNull { it.uid == commentUid }
-        val previousLiked = !liked
-        val previousLikeCount = currentLikeCount ?: currentComment?.like
-        val expectedLikeCount = previousLikeCount?.let { count ->
-            (count + if (liked) 1 else -1).coerceAtLeast(0)
-        }
-        boardStateSync.changeCommentLike(commentUid, liked, expectedLikeCount)
-
-        viewModelScope.launch {
-            try {
-                val token = getUserInfoUseCase().first().token
-                if (token.isEmpty()) {
-                    rollbackLike(commentUid, previousLiked, previousLikeCount, "로그인이 필요합니다")
-                    return@launch
-                }
-
-                updateLikeCommentUseCase(
-                    boardUid = Env.BOARD_UID,
-                    commentUid = commentUid,
-                    liked = liked,
-                    token = token
-                ).collect { result ->
-                    result.handle(
-                        onError = { error ->
-                            AppDiagnostics.report("댓글 좋아요", error)
-                            rollbackLike(commentUid, previousLiked, previousLikeCount, error.message)
-                        }
-                    ) { resp ->
-                        if (resp.success) {
-                            if (liked) {
-                                _uiEvent.emit(CommentUiEvent.LikeComment)
-                            } else {
-                                _uiEvent.emit(CommentUiEvent.CancelLikeComment)
-                            }
-                        } else {
-                            rollbackLike(commentUid, previousLiked, previousLikeCount, resp.error)
-                        }
-                    }
-                }
-            } finally {
-                pendingLikeComments.remove(commentUid)
-            }
-        }
-    }
-
     // 댓글 목록 업데이트
-    fun refresh(postUid: Int) {
-        loadComments(postUid = postUid)
+    fun refresh(postUid: Int, board: NuboBoard = NuboBoard.PHOTO) {
+        loadComments(postUid, board)
     }
 
     // 내가 작성한 댓글 삭제하기
     fun remove(removeTargetUid: Int, postUid: Int) {
+        val board = board
         viewModelScope.launch {
             val token = getUserInfoUseCase().first().token
             if (token.isEmpty()) {
@@ -151,7 +105,7 @@ class CommentViewModel @Inject constructor(
             }
 
             removeCommentUseCase(
-                boardUid = Env.BOARD_UID,
+                boardUid = board.uid,
                 removeTargetUid = removeTargetUid,
                 token = token
             ).collect { result ->
@@ -167,7 +121,7 @@ class CommentViewModel @Inject constructor(
                         }
                         boardStateSync.removeComment(removeTargetUid, postUid, hasReplies)
                         _uiEvent.emit(CommentUiEvent.CommentRemoved)
-                        loadComments(postUid, settlePending = true)
+                        loadComments(postUid, board, settlePending = true)
                     } else {
                         _uiEvent.emit(CommentUiEvent.FailedToRemoveComment(resp.error))
                     }
@@ -177,7 +131,12 @@ class CommentViewModel @Inject constructor(
     }
 
     // 댓글 작성하기
-    fun write(postUid: Int, content: String, replyTargetUid: Int? = null) {
+    fun write(
+        postUid: Int,
+        content: String,
+        replyTargetUid: Int? = null,
+        board: NuboBoard = NuboBoard.PHOTO
+    ) {
         viewModelScope.launch {
             val trimmedContent = content.trim()
             if (trimmedContent.length < 10) {
@@ -196,7 +155,7 @@ class CommentViewModel @Inject constructor(
             }
 
             writeCommentUseCase(
-                boardUid = Env.BOARD_UID,
+                boardUid = board.uid,
                 postUid = postUid,
                 content = trimmedContent,
                 token = token,
@@ -219,15 +178,14 @@ class CommentViewModel @Inject constructor(
                                     profile = user.profile,
                                     signature = user.signature
                                 ),
-                                like = 0,
-                                liked = false,
+                                reactions = NuboReactionState(),
                                 submitted = LocalDateTime.now(),
                                 status = 0,
                                 content = trimmedContent
                             )
                         )
                         _uiEvent.emit(CommentUiEvent.WroteComment)
-                        loadComments(postUid, settlePending = true)
+                        loadComments(postUid, board, settlePending = true)
                     } else {
                         _uiEvent.emit(CommentUiEvent.FailedToWriteComment(resp.error))
                     }
@@ -237,6 +195,7 @@ class CommentViewModel @Inject constructor(
     }
 
     fun modify(commentUid: Int, postUid: Int, content: String) {
+        val board = board
         viewModelScope.launch {
             val trimmedContent = content.trim()
             if (trimmedContent.length < 2) {
@@ -251,7 +210,7 @@ class CommentViewModel @Inject constructor(
 
             modifyCommentUseCase(
                 NuboModifyCommentParam(
-                    boardUid = Env.BOARD_UID,
+                    boardUid = board.uid,
                     postUid = postUid,
                     commentUid = commentUid,
                     content = trimmedContent.toSafeCommentHtml(),
@@ -279,16 +238,6 @@ class CommentViewModel @Inject constructor(
         if (mutation is BoardMutation.CommentAdded && mutation.comment.postUid != loadedPostUid) return
         if (mutation is BoardMutation.CommentRemoved && mutation.postUid != loadedPostUid) return
         _comments.value = NuboResponse.Success(current.applyCommentMutation(mutation))
-    }
-
-    private suspend fun rollbackLike(
-        commentUid: Int,
-        liked: Boolean,
-        expectedLikeCount: Int?,
-        message: String
-    ) {
-        boardStateSync.changeCommentLike(commentUid, liked, expectedLikeCount)
-        _uiEvent.emit(CommentUiEvent.FailedToUpdateLike(message))
     }
 }
 

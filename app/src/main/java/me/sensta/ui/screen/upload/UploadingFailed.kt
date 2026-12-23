@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 
 @Composable
 fun UploadingFailed() {
@@ -35,7 +35,7 @@ fun UploadingFailed() {
         Text(
             text = "UPLOAD FAILED",
             modifier = Modifier.padding(bottom = 16.dp),
-            fontFamily = robotoSlabFontFamily
+            fontFamily = displayFontFamily
         )
 
         Icon(

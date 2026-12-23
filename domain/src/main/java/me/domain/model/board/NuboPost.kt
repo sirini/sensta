@@ -14,8 +14,7 @@ data class NuboPost(
     val category: NuboCategory,
     val cover: String,
     val comment: Int,
-    val like: Int,
-    val liked: Boolean,
+    val reactions: NuboReactionState,
     val writer: NuboWriter
 )
 

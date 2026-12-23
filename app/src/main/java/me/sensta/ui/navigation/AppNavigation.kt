@@ -31,11 +31,13 @@ import androidx.compose.material.icons.filled.LockReset
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -68,6 +70,8 @@ import me.sensta.ui.screen.DirectMessageListScreen
 import me.sensta.ui.screen.ExplorerScreen
 import me.sensta.ui.screen.HomeScreen
 import me.sensta.ui.screen.LoginScreen
+import me.sensta.ui.screen.NewsArticleScreen
+import me.sensta.ui.screen.NewsScreen
 import me.sensta.ui.screen.NotificationScreen
 import me.sensta.ui.screen.PasswordResetScreen
 import me.sensta.ui.screen.ProfileScreen
@@ -85,8 +89,11 @@ import me.sensta.viewmodel.CommentViewModel
 import me.sensta.viewmodel.CommonViewModel
 import me.sensta.viewmodel.ExplorerViewModel
 import me.sensta.viewmodel.HomeViewModel
+import me.sensta.viewmodel.NewsArticleViewModel
+import me.sensta.viewmodel.NewsViewModel
 import me.sensta.viewmodel.NotificationViewModel
 import me.sensta.viewmodel.PostViewViewModel
+import me.sensta.viewmodel.ReactionViewModel
 import me.sensta.viewmodel.UploadViewModel
 import me.sensta.viewmodel.UserChatViewModel
 import me.sensta.viewmodel.local.LocalAuthViewModel
@@ -95,11 +102,14 @@ import me.sensta.viewmodel.local.LocalCommentViewModel
 import me.sensta.viewmodel.local.LocalCommonViewModel
 import me.sensta.viewmodel.local.LocalExplorerViewModel
 import me.sensta.viewmodel.local.LocalHomeViewModel
+import me.sensta.viewmodel.local.LocalNewsViewModel
 import me.sensta.viewmodel.local.LocalNotificationViewModel
 import me.sensta.viewmodel.local.LocalPostViewViewModel
+import me.sensta.viewmodel.local.LocalReactionViewModel
 import me.sensta.viewmodel.local.LocalUploadViewModel
 import me.sensta.viewmodel.local.LocalUserChatViewModel
 import me.sensta.viewmodel.uievent.CommentUiEvent
+import me.sensta.viewmodel.uievent.ReactionUiEvent
 import me.sensta.viewmodel.uievent.UploadUiEvent
 
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
@@ -108,6 +118,11 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     data object Home : Screen("home", "홈", Icons.Default.Home)
     data object Login : Screen("login", "로그인", Icons.AutoMirrored.Default.Login)
     data object Messages : Screen("messages", "1:1 메시지", Icons.Default.ChatBubbleOutline)
+    data object News : Screen("news", "소식", Icons.Outlined.Newspaper) {
+        const val ARTICLE_ROUTE = "news/{${NewsArticleViewModel.POST_UID}}"
+
+        fun article(postUid: Int) = "news/$postUid"
+    }
     data object Notification : Screen("notification", "알림", Icons.Default.Notifications)
     data object PasswordReset : Screen("password-reset", "비밀번호 재설정", Icons.Default.LockReset)
     data object Profile : Screen("profile", "내정보", Icons.Default.AccountCircle)
@@ -130,8 +145,10 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
     val commentViewModel: CommentViewModel = hiltViewModel()
     val explorerViewmodel: ExplorerViewModel = hiltViewModel()
     val homeViewModel: HomeViewModel = hiltViewModel()
+    val newsViewModel: NewsViewModel = hiltViewModel()
     val notiViewModel: NotificationViewModel = hiltViewModel()
     val postViewViewModel: PostViewViewModel = hiltViewModel()
+    val reactionViewModel: ReactionViewModel = hiltViewModel()
     val userChatViewModel: UserChatViewModel = hiltViewModel()
     val uploadViewModel: UploadViewModel = hiltViewModel()
     val scrollBehavior = TopAppBarDefaults.enterAlwaysScrollBehavior()
@@ -139,7 +156,8 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
     val showFullScreen by commonViewModel.showFullScreen
     val showCommentDialog by commonViewModel.showCommentDialog
     val commentReplyTarget by commonViewModel.commentReplyTarget
-    val postUid by commonViewModel.postUid
+    val commentPostUid by commonViewModel.commentPostUid
+    val commentBoard by commonViewModel.commentBoard
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
     val user by authViewModel.user
@@ -194,16 +212,6 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
     LaunchedEffect(commentViewModel, snackbarHostState) {
         commentViewModel.uiEvent.collect { event ->
             when (event) {
-                CommentUiEvent.CancelLikeComment -> Toast.makeText(
-                    context,
-                    "좋아요를 취소했습니다",
-                    Toast.LENGTH_SHORT
-                ).show()
-                CommentUiEvent.LikeComment -> Toast.makeText(
-                    context,
-                    "댓글에 좋아요를 남겼습니다",
-                    Toast.LENGTH_SHORT
-                ).show()
                 CommentUiEvent.CommentRemoved -> Toast.makeText(
                     context,
                     "댓글이 삭제되었습니다",
@@ -233,8 +241,25 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
                     "확인",
                     duration = SnackbarDuration.Short
                 )
-                is CommentUiEvent.FailedToUpdateLike -> snackbarHostState.showSnackbar(
-                    "댓글 좋아요 변경에 실패했습니다 (${event.message})",
+            }
+        }
+    }
+
+    LaunchedEffect(reactionViewModel, snackbarHostState) {
+        reactionViewModel.uiEvent.collect { event ->
+            when (event) {
+                ReactionUiEvent.LoginRequired -> {
+                    val result = snackbarHostState.showSnackbar(
+                        "로그인하면 리액션을 남길 수 있습니다",
+                        "로그인",
+                        duration = SnackbarDuration.Short
+                    )
+                    if (result == SnackbarResult.ActionPerformed) {
+                        navController.navigate(Screen.Login.route) { launchSingleTop = true }
+                    }
+                }
+                is ReactionUiEvent.Failed -> snackbarHostState.showSnackbar(
+                    "리액션을 남기지 못했습니다 (${event.message})",
                     "확인",
                     duration = SnackbarDuration.Short
                 )
@@ -258,8 +283,10 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
         LocalCommentViewModel provides commentViewModel,
         LocalExplorerViewModel provides explorerViewmodel,
         LocalHomeViewModel provides homeViewModel,
+        LocalNewsViewModel provides newsViewModel,
         LocalNotificationViewModel provides notiViewModel,
         LocalPostViewViewModel provides postViewViewModel,
+        LocalReactionViewModel provides reactionViewModel,
         LocalSnackbar provides snackbarHostState,
         LocalUserChatViewModel provides userChatViewModel,
         LocalUploadViewModel provides uploadViewModel,
@@ -298,6 +325,8 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
                     composable(Screen.Home.route) { HomeScreen() }
                     composable(Screen.Login.route) { LoginScreen() }
                     composable(Screen.Messages.route) { DirectMessageListScreen() }
+                    composable(Screen.News.route) { NewsScreen() }
+                    composable(Screen.News.ARTICLE_ROUTE) { NewsArticleScreen() }
                     composable(Screen.Notification.route) { NotificationScreen() }
                     composable(Screen.PasswordReset.route) { PasswordResetScreen() }
                     composable(Screen.Profile.route) { ProfileScreen() }
@@ -322,9 +351,10 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
                         replyTarget = commentReplyTarget
                     ) { content ->
                         commentViewModel.write(
-                            postUid = postUid,
+                            postUid = commentPostUid,
                             content = content.trim(),
-                            replyTargetUid = commentReplyTarget?.uid
+                            replyTargetUid = commentReplyTarget?.uid,
+                            board = commentBoard
                         )
                         commonViewModel.closeWriteCommentDialog()
                     }

@@ -25,14 +25,13 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import me.sensta.R
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 import me.sensta.viewmodel.local.LocalAuthViewModel
 
 @Composable
@@ -53,7 +52,7 @@ fun LoginInputEmail() {
         Text(
             text = "EMAIL",
             modifier = Modifier.padding(bottom = 16.dp),
-            fontFamily = robotoSlabFontFamily,
+            fontFamily = displayFontFamily,
         )
 
         OutlinedTextField(
@@ -127,8 +126,8 @@ fun LoginInputEmail() {
             Button(
                 onClick = { authViewModel.signInWithGoogle(context) },
                 colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.background.copy(alpha = 0.2f),
-                    contentColor = Color.White,
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
                 ),
                 modifier = Modifier.fillMaxWidth()
             ) {

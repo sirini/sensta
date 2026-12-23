@@ -1,6 +1,5 @@
 package me.sensta.ui.screen
 
-import android.widget.Toast
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -8,7 +7,6 @@ import androidx.compose.material3.SnackbarDuration
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.ui.platform.LocalContext
 import kotlinx.coroutines.launch
 import me.domain.repository.NuboResponse
 import me.sensta.ui.common.LocalScrollBehavior
@@ -20,20 +18,16 @@ import me.sensta.ui.screen.view.comment.CommentCard
 import me.sensta.viewmodel.local.LocalCommentViewModel
 import me.sensta.viewmodel.local.LocalCommonViewModel
 import me.sensta.viewmodel.local.LocalPostViewViewModel
-import me.sensta.viewmodel.local.LocalHomeViewModel
 import me.sensta.viewmodel.uievent.ViewUiEvent
-import me.sensta.viewmodel.uievent.HomeUiEvent
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ViewScreen() {
-    val context = LocalContext.current
     val navController = LocalNavController.current
     val postViewViewModel = LocalPostViewViewModel.current
     val commentViewModel = LocalCommentViewModel.current
     val scrollBehavior = LocalScrollBehavior.current
     val commonViewModel = LocalCommonViewModel.current
-    val homeViewModel = LocalHomeViewModel.current
     val snackbar = LocalSnackbar.current
     val postUid by commonViewModel.postUid
     val post by postViewViewModel.post
@@ -49,28 +43,6 @@ fun ViewScreen() {
     }
 
     LaunchedEffect(Unit) {
-        launch {
-            homeViewModel.uiEvent.collect { event ->
-                when (event) {
-                    is HomeUiEvent.LikePost -> Toast.makeText(
-                        context,
-                        "게시글에 좋아요를 남겼습니다.",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    is HomeUiEvent.CancelLikePost -> Toast.makeText(
-                        context,
-                        "좋아요를 취소했습니다",
-                        Toast.LENGTH_SHORT
-                    ).show()
-                    is HomeUiEvent.FailedToUpdateLike -> snackbar.showSnackbar(
-                        "좋아요 변경에 실패했습니다 (${event.message})",
-                        "확인",
-                        duration = SnackbarDuration.Short
-                    )
-                }
-            }
-        }
-
         // PostViewViewModel에서 전달된 이벤트들에 따라 메시지 출력하기
         launch {
             postViewViewModel.uiEvent.collect { event ->
@@ -102,6 +74,10 @@ fun ViewScreen() {
                         )
                     }
 
+                    is ViewUiEvent.OpenNews -> navController.navigate(
+                        Screen.News.article(event.postUid)
+                    ) { popUpTo(Screen.View.route) { inclusive = true } }
+
                     is ViewUiEvent.FailedToEditPost -> {
                         snackbar.showSnackbar(
                             "게시글 수정에 실패했습니다 (${event.message})",
@@ -119,14 +95,11 @@ fun ViewScreen() {
         is NuboResponse.Loading -> LoadingScreen()
         is NuboResponse.Success -> {
             val postView = postViewResponse.data
-            val commentResponse = comments
-
-            if (commentResponse is NuboResponse.Success) {
-                val commentList = commentResponse.data
-                LazyColumn {
-                    item { ViewPost(postView) }
-                    items(commentList) { CommentCard(it) }
-                }
+            // 댓글이 늦거나 실패해도 사진은 먼저 보여 준다.
+            val commentList = (comments as? NuboResponse.Success)?.data.orEmpty()
+            LazyColumn {
+                item(key = "post") { ViewPost(postView) }
+                items(commentList, key = { it.uid }) { CommentCard(it) }
             }
         }
 

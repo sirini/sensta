@@ -16,13 +16,15 @@ import me.sensta.viewmodel.local.LocalCommonViewModel
 @Composable
 fun ViewPostExifDescription(images: List<NuboImage>) {
     val commonViewModel = LocalCommonViewModel.current
-    val image = images[commonViewModel.pagerIndex.intValue]
+    val image = images.getOrNull(commonViewModel.pagerIndex.intValue) ?: return
+    if (image.exif.model.isEmpty() && image.description.isEmpty()) return
 
     Card(
         modifier = Modifier
+            .padding(start = 12.dp, end = 12.dp, top = 12.dp)
             .fillMaxWidth(),
         shape = MaterialTheme.shapes.extraSmall,
-        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainer)
+        colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         if (image.exif.model.isNotEmpty()) {
             Text(

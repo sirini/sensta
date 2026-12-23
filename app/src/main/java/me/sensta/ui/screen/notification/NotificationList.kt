@@ -31,6 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import me.domain.model.board.NuboBoard
 import me.domain.model.home.NotificationType
 import me.domain.model.home.NuboNotification
 import me.sensta.ui.navigation.Screen
@@ -82,6 +83,10 @@ fun NotificationList(notifications: List<NuboNotification>) {
                                         navController.navigate(Screen.UserMessage.route) {
                                             launchSingleTop = true
                                         }
+                                    } else if (notification.id == NuboBoard.NEWS.id) {
+                                        navController.navigate(
+                                            Screen.News.article(notification.postUid)
+                                        )
                                     } else {
                                         commonViewModel.apply {
                                             updatePagerIndex(0)

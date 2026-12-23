@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.lifecycle.ViewModel
 import dagger.hilt.android.lifecycle.HiltViewModel
+import me.domain.model.board.NuboBoard
 import me.domain.model.board.NuboComment
 import javax.inject.Inject
 
@@ -29,6 +30,13 @@ class CommonViewModel @Inject constructor() : ViewModel() {
     private var _showCommentDialog = mutableStateOf(false)
     val showCommentDialog: State<Boolean> get() = _showCommentDialog
 
+    // 댓글 작성 다이얼로그가 등록할 게시글. 사진 상세의 postUid와 섞이지 않게 따로 둔다.
+    private val _commentPostUid = mutableIntStateOf(0)
+    val commentPostUid = _commentPostUid.asIntState()
+
+    private val _commentBoard = mutableStateOf(NuboBoard.PHOTO)
+    val commentBoard: State<NuboBoard> get() = _commentBoard
+
     private val _commentReplyTarget = mutableStateOf<NuboComment?>(null)
     val commentReplyTarget: State<NuboComment?> get() = _commentReplyTarget
 
@@ -44,15 +52,17 @@ class CommonViewModel @Inject constructor() : ViewModel() {
     }
 
     // 댓글 달기용 다이얼로그 띄우기
-    fun openWriteCommentDialog(postUid: Int) {
-        _postUid.intValue = postUid
+    fun openWriteCommentDialog(postUid: Int, board: NuboBoard = NuboBoard.PHOTO) {
+        _commentPostUid.intValue = postUid
+        _commentBoard.value = board
         _commentReplyTarget.value = null
         _showCommentDialog.value = true
     }
 
     // 선택한 댓글을 답글 대상으로 지정하고 작성 다이얼로그를 연다.
-    fun openReplyCommentDialog(comment: NuboComment) {
-        _postUid.intValue = comment.postUid
+    fun openReplyCommentDialog(comment: NuboComment, board: NuboBoard = NuboBoard.PHOTO) {
+        _commentPostUid.intValue = comment.postUid
+        _commentBoard.value = board
         _commentReplyTarget.value = comment
         _showCommentDialog.value = true
     }

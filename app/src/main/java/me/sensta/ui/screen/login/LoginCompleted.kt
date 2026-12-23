@@ -24,7 +24,7 @@ import coil.compose.AsyncImage
 import me.data.env.Env
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 import me.sensta.viewmodel.local.LocalAuthViewModel
 
 @Composable
@@ -43,7 +43,7 @@ fun LoginCompleted() {
         Text(
             text = "WELCOME BACK",
             modifier = Modifier.padding(bottom = 16.dp),
-            fontFamily = robotoSlabFontFamily,
+            fontFamily = displayFontFamily,
         )
 
         if (user.profile.isNotEmpty()) {

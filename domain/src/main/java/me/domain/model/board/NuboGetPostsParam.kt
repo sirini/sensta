@@ -5,5 +5,6 @@ data class NuboGetPostsParam(
     val page: Int,
     val option: Int,
     val keyword: String,
-    val token: String
+    val token: String,
+    val board: NuboBoard = NuboBoard.PHOTO
 )

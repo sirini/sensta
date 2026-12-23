@@ -15,7 +15,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
 import me.data.env.Env
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 
 @Composable
 fun ErrorScreen() {
@@ -29,7 +29,7 @@ fun ErrorScreen() {
             Text(text = "내부 오류 발생: 데이터를 가져오지 못했습니다.")
             Text(
                 text = Env.DOMAIN,
-                fontFamily = robotoSlabFontFamily,
+                fontFamily = displayFontFamily,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 8.dp, bottom = 32.dp)
             )

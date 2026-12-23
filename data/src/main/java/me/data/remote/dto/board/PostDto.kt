@@ -23,6 +23,8 @@ data class PostDto(
     val comment: Int,
     val like: Int,
     val liked: Boolean,
+    val reactions: Map<String, Int>? = null,
+    val myReaction: String? = null,
     val writer: WriterDto
 )
 
@@ -44,8 +46,7 @@ fun PostDto.toEntity() = NuboPost(
     category = category.toEntity(),
     cover = cover,
     comment = comment,
-    like = like,
-    liked = liked,
+    reactions = reactionState(reactions, myReaction, like, liked),
     writer = writer.toEntity()
 )
 

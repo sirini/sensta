@@ -22,7 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 import me.sensta.viewmodel.local.LocalAuthViewModel
 import me.sensta.viewmodel.state.SignupState
 
@@ -44,7 +44,7 @@ fun SignupInputCode() {
         Text(
             text = "ENTER VERIFICATION CODE",
             modifier = Modifier.padding(bottom = 16.dp),
-            fontFamily = robotoSlabFontFamily
+            fontFamily = displayFontFamily
         )
 
         Text(

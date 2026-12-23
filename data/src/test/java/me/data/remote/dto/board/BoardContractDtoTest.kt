@@ -2,13 +2,14 @@ package me.data.remote.dto.board
 
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.boolean
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import me.data.remote.api.NuboBoardApi
 import me.data.remote.dto.photo.ImageDto
 import me.data.remote.dto.photo.toEntity
+import me.domain.model.board.NuboReaction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -88,23 +89,43 @@ class BoardContractDtoTest {
     }
 
     @Test
-    fun `게시글 좋아요 요청은 불리언 JSON으로 직렬화한다`() {
-        val body = json.parseToJsonElement(
-            json.encodeToString(BoardLikeRequestDto(boardUid = 2, postUid = 7522, liked = true))
+    fun `리액션 취소 요청은 null을 생략하지 않고 보낸다`() {
+        val post = json.parseToJsonElement(
+            json.encodeToString(BoardReactionRequestDto(boardUid = 2, postUid = 7522, reaction = null))
+        ).jsonObject
+        val comment = json.parseToJsonElement(
+            json.encodeToString(CommentReactionRequestDto(boardUid = 3, commentUid = 9, reaction = "fire"))
         ).jsonObject
 
-        assertEquals(2, body.getValue("boardUid").jsonPrimitive.int)
-        assertEquals(7522, body.getValue("postUid").jsonPrimitive.int)
-        assertTrue(body.getValue("liked").jsonPrimitive.boolean)
+        // GOAPI는 reaction 필드가 빠진 요청을 거부한다.
+        assertEquals(JsonNull, post.getValue("reaction"))
+        assertEquals(7522, post.getValue("postUid").jsonPrimitive.int)
+        assertEquals("fire", comment.getValue("reaction").jsonPrimitive.content)
+        assertEquals(9, comment.getValue("commentUid").jsonPrimitive.int)
     }
 
     @Test
-    fun `댓글 좋아요 취소 요청도 불리언 JSON으로 직렬화한다`() {
-        val body = json.parseToJsonElement(
-            json.encodeToString(CommentLikeRequestDto(boardUid = 2, commentUid = 9, liked = false))
-        ).jsonObject
+    fun `리액션 응답은 모르는 종류를 무시하고 내 리액션을 읽는다`() {
+        val state = requireNotNull(
+            json.decodeFromString<ReactionResponseDto>(
+                """
+                {"success":true,"error":"","code":0,"result":{
+                  "reactions":{"like":2,"fire":1,"wow":0,"future":7},"myReaction":"fire"
+                }}
+                """.trimIndent()
+            ).result
+        ).toEntity()
 
-        assertFalse(body.getValue("liked").jsonPrimitive.boolean)
+        assertEquals(mapOf(NuboReaction.LIKE to 2, NuboReaction.FIRE to 1), state.counts)
+        assertEquals(NuboReaction.FIRE, state.mine)
+    }
+
+    @Test
+    fun `리액션 필드가 없는 이전 응답은 좋아요로 옮긴다`() {
+        val state = reactionState(reactions = null, myReaction = null, like = 3, liked = true)
+
+        assertEquals(3, state.count(NuboReaction.LIKE))
+        assertEquals(NuboReaction.LIKE, state.mine)
     }
 
     @Test

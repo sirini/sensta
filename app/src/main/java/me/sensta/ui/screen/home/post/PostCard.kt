@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -30,28 +31,33 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import me.data.env.Env
+import me.domain.model.board.NuboBoard
 import me.domain.model.board.NuboPost
+import me.domain.model.board.NuboReaction
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
 import me.sensta.ui.theme.LocalSenstaExtendedColors
-import me.sensta.ui.theme.oleoScriptFontFamily
+import me.sensta.ui.theme.displayFontFamily
 import me.sensta.util.toPreviewImagePath
 import me.sensta.viewmodel.local.LocalCommonViewModel
+import me.sensta.viewmodel.local.LocalReactionViewModel
 import me.sensta.wallpaper.WallpaperSetResult
 import me.sensta.wallpaper.WallpaperSetter
 import me.sensta.wallpaper.WallpaperTarget
 
 @Composable
-fun PostCard(post: NuboPost) {
+fun PostCard(post: NuboPost, isCurrent: Boolean, pageOffset: () -> Float) {
     val context = LocalContext.current
     val navController = LocalNavController.current
     val commonViewModel = LocalCommonViewModel.current
+    val reactionViewModel = LocalReactionViewModel.current
     val onMedia = LocalSenstaExtendedColors.current.onMedia
+    var burstCount by remember(post.uid) { mutableIntStateOf(0) }
     val coroutineScope = rememberCoroutineScope()
     val imagePath = remember(post.cover) { post.cover.toPreviewImagePath() }
     val topScrimHeight = WindowInsets.statusBars
         .asPaddingValues()
-        .calculateTopPadding() + 56.dp
+        .calculateTopPadding() + 128.dp
     var showWallpaperDialog by remember(post.uid) { mutableStateOf(false) }
     var applyingWallpaperTarget by remember(post.uid) {
         mutableStateOf<WallpaperTarget?>(null)
@@ -69,7 +75,16 @@ fun PostCard(post: NuboPost) {
             path = imagePath,
             title = post.title,
             onClick = moveToView,
-            onLongClick = { showWallpaperDialog = true }
+            onDoubleClick = {
+                // 두 번 누르기는 남기기만 한다. 이미 남긴 리액션을 바꾸거나 취소하지 않는다.
+                burstCount++
+                if (post.reactions.mine == null) {
+                    reactionViewModel.toggle(NuboBoard.PHOTO, post, NuboReaction.LIKE)
+                }
+            },
+            onLongClick = { showWallpaperDialog = true },
+            isCurrent = isCurrent,
+            pageOffset = pageOffset
         )
 
         Box(
@@ -92,12 +107,12 @@ fun PostCard(post: NuboPost) {
         Text(
             text = Env.TITLE.uppercase(),
             style = MaterialTheme.typography.titleMedium.copy(
-                fontFamily = oleoScriptFontFamily,
-                fontWeight = FontWeight.Bold,
-                fontSize = 18.sp,
+                fontFamily = displayFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 20.sp,
                 letterSpacing = 0.sp
             ),
-            color = onMedia.copy(alpha = 0.6f),
+            color = onMedia,
             modifier = Modifier
                 .align(Alignment.TopStart)
                 .statusBarsPadding()
@@ -120,6 +135,12 @@ fun PostCard(post: NuboPost) {
             post = post,
             onViewClick = moveToView,
             modifier = Modifier.align(Alignment.BottomCenter)
+        )
+
+        HeartBurst(
+            trigger = burstCount,
+            emoji = (post.reactions.mine ?: NuboReaction.LIKE).emoji,
+            modifier = Modifier.align(Alignment.Center)
         )
     }
 

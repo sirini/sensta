@@ -20,7 +20,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import me.data.env.Env
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 import me.sensta.viewmodel.local.LocalAuthViewModel
 import me.sensta.viewmodel.state.SignupState
 
@@ -43,7 +43,7 @@ fun SignupInputName() {
         Text(
             text = "ENTER YOUR NAME",
             modifier = Modifier.padding(bottom = 16.dp),
-            fontFamily = robotoSlabFontFamily
+            fontFamily = displayFontFamily
         )
 
         OutlinedTextField(

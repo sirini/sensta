@@ -14,34 +14,35 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import me.data.env.Env
+import me.domain.model.board.NuboBoard
 import me.domain.model.board.NuboPost
+import me.sensta.ui.common.ReactionBar
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
 import me.sensta.ui.theme.LocalSenstaExtendedColors
 import me.sensta.util.sharePost
 import me.sensta.viewmodel.local.LocalCommonViewModel
-import me.sensta.viewmodel.local.LocalHomeViewModel
+import me.sensta.viewmodel.local.LocalReactionViewModel
 import me.sensta.viewmodel.local.LocalUserChatViewModel
 
 @Composable
@@ -53,13 +54,9 @@ fun PostCardFooter(
     val context = LocalContext.current
     val navController = LocalNavController.current
     val commonViewModel = LocalCommonViewModel.current
-    val homeViewModel = LocalHomeViewModel.current
+    val reactionViewModel = LocalReactionViewModel.current
     val userViewModel = LocalUserChatViewModel.current
     val onMedia = LocalSenstaExtendedColors.current.onMedia
-
-    val doLike: () -> Unit = {
-        homeViewModel.like(post.uid, !post.liked, post.like)
-    }
 
     Column(
         modifier = modifier
@@ -105,15 +102,23 @@ fun PostCardFooter(
 
         Text(
             text = post.title,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.headlineSmall,
             color = onMedia,
-            fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier
                 .padding(top = 8.dp, bottom = 12.dp)
                 .clickable(onClick = onViewClick)
         )
+
+        CompositionLocalProvider(LocalContentColor provides onMedia) {
+            ReactionBar(
+                state = post.reactions,
+                onSelect = { reactionViewModel.toggle(NuboBoard.PHOTO, post, it) },
+                maxKinds = 3,
+                modifier = Modifier.padding(bottom = 10.dp)
+            )
+        }
 
         Box(
             modifier = Modifier.fillMaxWidth(),
@@ -122,19 +127,6 @@ fun PostCardFooter(
                 modifier = Modifier.align(Alignment.CenterStart),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(onClick = doLike, modifier = Modifier.size(42.dp)) {
-                    Icon(
-                        imageVector = if (post.liked) Icons.Default.Favorite else Icons.Default.FavoriteBorder,
-                        contentDescription = if (post.liked) "좋아요 취소" else "좋아요",
-                        modifier = Modifier.size(22.dp),
-                        tint = if (post.liked) MaterialTheme.colorScheme.primary else onMedia
-                    )
-                }
-                Text(
-                    text = post.like.toString(),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = onMedia
-                )
                 IconButton(
                     onClick = { commonViewModel.openWriteCommentDialog(post.uid) },
                     modifier = Modifier.size(42.dp)
@@ -164,8 +156,8 @@ fun PostCardFooter(
                     .size(48.dp),
                 shape = CircleShape,
                 colors = IconButtonDefaults.filledIconButtonColors(
-                    containerColor = MaterialTheme.colorScheme.primary,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
+                    containerColor = onMedia,
+                    contentColor = LocalSenstaExtendedColors.current.media
                 )
             ) {
                 Icon(

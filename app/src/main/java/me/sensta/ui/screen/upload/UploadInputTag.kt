@@ -34,7 +34,7 @@ import androidx.core.net.toUri
 import me.data.env.Env
 import me.domain.model.common.NuboTag
 import me.sensta.ui.screen.view.content.ViewPostTag
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 import me.sensta.viewmodel.local.LocalUploadViewModel
 import me.sensta.viewmodel.state.UploadState
 
@@ -66,7 +66,7 @@ fun UploadInputTag() {
         Text(
             text = "ENTER TAGS",
             modifier = Modifier.padding(bottom = 16.dp),
-            fontFamily = robotoSlabFontFamily
+            fontFamily = displayFontFamily
         )
 
         OutlinedTextField(

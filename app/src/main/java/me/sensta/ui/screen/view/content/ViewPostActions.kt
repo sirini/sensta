@@ -1,17 +1,13 @@
 package me.sensta.ui.screen.view.content
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Report
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -29,20 +25,23 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
 import android.widget.Toast
 import kotlinx.coroutines.launch
+import me.domain.model.board.NuboBoard
 import me.domain.model.board.NuboBoardViewResult
 import me.sensta.ui.common.CommonDialog
+import me.sensta.ui.common.ReactionBar
 import me.sensta.ui.common.UserReportDialog
+import me.sensta.util.sharePost
 import me.sensta.viewmodel.local.LocalAuthViewModel
-import me.sensta.viewmodel.local.LocalHomeViewModel
 import me.sensta.viewmodel.local.LocalPostViewViewModel
+import me.sensta.viewmodel.local.LocalReactionViewModel
 import me.sensta.viewmodel.local.LocalUserChatViewModel
 import me.sensta.viewmodel.uievent.ChatUiEvent
 import me.sensta.ui.screen.view.ViewPostEditDialog
 
 @Composable
-fun ViewPostLikeButton(result: NuboBoardViewResult) {
+fun ViewPostActions(result: NuboBoardViewResult) {
     val post = result.post
-    val homeViewModel = LocalHomeViewModel.current
+    val reactionViewModel = LocalReactionViewModel.current
     val authViewModel = LocalAuthViewModel.current
     val postViewViewModel = LocalPostViewViewModel.current
     val userChatViewModel = LocalUserChatViewModel.current
@@ -67,85 +66,31 @@ fun ViewPostLikeButton(result: NuboBoardViewResult) {
         }
     }
 
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .padding(start = 12.dp, end = 4.dp, top = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            Column(verticalArrangement = Arrangement.Center) {
-                IconButton(onClick = {
-                    homeViewModel.like(post.uid, !post.liked, post.like)
-                }) {
-                    if (post.liked) {
-                        Icon(
-                            imageVector = Icons.Default.Favorite,
-                            contentDescription = "좋아요 취소",
-                            modifier = Modifier
-                                .size(40.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    } else {
-                        Icon(
-                            imageVector = Icons.Default.FavoriteBorder,
-                            contentDescription = "좋아요",
-                            modifier = Modifier
-                                .size(40.dp)
-                        )
-                    }
-                }
-                Text(text = "${post.like}개 좋아요", style = MaterialTheme.typography.bodySmall)
+        ReactionBar(
+            state = post.reactions,
+            onSelect = { reactionViewModel.toggle(NuboBoard.PHOTO, post, it) },
+            modifier = Modifier.weight(1f)
+        )
+        if (userInfo.uid == post.writer.uid) {
+            IconButton(onClick = { isEditDialogVisible = true }) {
+                Icon(Icons.Outlined.Edit, contentDescription = "사진 정보 수정")
             }
-
-            if (userInfo.uid == post.writer.uid) {
-                Column(modifier = Modifier.padding(start = 12.dp)) {
-                    IconButton(onClick = { isEditDialogVisible = true }) {
-                        Icon(
-                            imageVector = Icons.Outlined.Edit,
-                            contentDescription = "사진 정보 수정",
-                            modifier = Modifier.size(40.dp)
-                        )
-                    }
-                    Text(
-                        text = "수정하기",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
-                Column(modifier = Modifier.padding(start = 12.dp)) {
-                    IconButton(onClick = {
-                        isReallyRemove = true
-                    }) {
-                        Icon(
-                            imageVector = Icons.Outlined.Delete,
-                            contentDescription = "사진 삭제",
-                            modifier = Modifier.size(40.dp)
-                        )
-                    }
-                    Text(
-                        text = "삭제하기",
-                        style = MaterialTheme.typography.bodySmall,
-                        modifier = Modifier.padding(start = 2.dp)
-                    )
-                }
-            } else if (userInfo.token.isNotBlank()) {
-                Column(modifier = Modifier.padding(start = 12.dp)) {
-                    IconButton(onClick = { isReportDialogVisible = true }) {
-                        Icon(
-                            imageVector = Icons.Outlined.Report,
-                            contentDescription = "사진 신고",
-                            modifier = Modifier.size(40.dp)
-                        )
-                    }
-                    Text(
-                        text = "사진 신고",
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                }
+            IconButton(onClick = { isReallyRemove = true }) {
+                Icon(Icons.Outlined.Delete, contentDescription = "사진 삭제")
             }
+        } else if (userInfo.token.isNotBlank()) {
+            IconButton(onClick = { isReportDialogVisible = true }) {
+                Icon(Icons.Outlined.Report, contentDescription = "사진 신고")
+            }
+        }
+        IconButton(onClick = { sharePost(context, post.uid, post.title) }) {
+            Icon(Icons.Outlined.Share, contentDescription = "게시물 공유")
         }
     }
 

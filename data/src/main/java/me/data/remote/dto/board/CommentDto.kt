@@ -16,6 +16,8 @@ data class CommentDto(
     val writer: WriterDto,
     val like: Int,
     val liked: Boolean,
+    val reactions: Map<String, Int>? = null,
+    val myReaction: String? = null,
     val submitted: Long,
     val modified: Long,
     val status: Int,
@@ -28,8 +30,7 @@ fun CommentDto.toEntity() = NuboComment(
     replyUid = replyUid,
     postUid = postUid,
     writer = writer.toEntity(),
-    like = like,
-    liked = liked,
+    reactions = reactionState(reactions, myReaction, like, liked),
     submitted = Instant.ofEpochMilli(submitted).atZone(ZoneOffset.ofHours(9)).toLocalDateTime(),
     status = status,
     content = content

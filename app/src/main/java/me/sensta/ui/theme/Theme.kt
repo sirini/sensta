@@ -255,21 +255,7 @@ fun SenstaTheme(
     content: @Composable() () -> Unit
 ) {
     val colorScheme = if (darkTheme) NuboDarkColorScheme else NuboLightColorScheme
-    val extendedColors = if (darkTheme) {
-        SenstaExtendedColors(
-            media = Color(0xFF0F1012),
-            onMedia = Color(0xFFF4F1ED),
-            success = Color(0xFF64B88A),
-            warning = Color(0xFFE0AE55)
-        )
-    } else {
-        SenstaExtendedColors(
-            media = Color(0xFF131416),
-            onMedia = Color(0xFFF4F1ED),
-            success = Color(0xFF31855C),
-            warning = Color(0xFFB97716)
-        )
-    }
+    val extendedColors = if (darkTheme) SenstaDarkExtendedColors else SenstaLightExtendedColors
 
     CompositionLocalProvider(LocalSenstaExtendedColors provides extendedColors) {
         MaterialTheme(

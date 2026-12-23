@@ -26,7 +26,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 import me.sensta.viewmodel.local.LocalAuthViewModel
 import me.sensta.viewmodel.state.SignupState
 
@@ -48,7 +48,7 @@ fun SignupInputPassword() {
         Text(
             text = "ENTER YOUR PASSWORD",
             modifier = Modifier.padding(bottom = 16.dp),
-            fontFamily = robotoSlabFontFamily,
+            fontFamily = displayFontFamily,
         )
 
         OutlinedTextField(

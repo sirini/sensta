@@ -6,21 +6,10 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import me.sensta.R
 
-val robotoSlabFontFamily = FontFamily(
-    Font(R.font.robotoslab_extra_light, FontWeight.ExtraLight),
-    Font(R.font.robotoslab_light, FontWeight.Light),
-    Font(R.font.robotoslab_thin, FontWeight.Thin),
-    Font(R.font.robotoslab_regular, FontWeight.Normal),
-    Font(R.font.robotoslab_medium, FontWeight.Medium),
-    Font(R.font.robotoslab_semi_bold, FontWeight.SemiBold),
-    Font(R.font.robotoslab_bold, FontWeight.Bold),
-    Font(R.font.robotoslab_black, FontWeight.Black),
-    Font(R.font.robotoslab_extra_bold, FontWeight.ExtraBold),
-)
-
-// 홈 피드 워드마크에만 사용하는 Oleo Script
-val oleoScriptFontFamily = FontFamily(
-    Font(R.font.oleo_script_bold, FontWeight.Bold),
+// sensta.me 전시 스킨과 같은 제목용 명조, Hahmlet
+val displayFontFamily = FontFamily(
+    Font(R.font.hahmlet_medium, FontWeight.Medium),
+    Font(R.font.hahmlet_bold, FontWeight.Bold),
 )
 
 // Pretendard 폰트 패밀리
@@ -41,22 +30,22 @@ val baseline = Typography()
 
 val AppTypography = Typography(
     displayLarge = baseline.displayLarge.copy(
-        fontFamily = pretendardFontFamily, fontWeight = FontWeight.Bold
+        fontFamily = displayFontFamily, fontWeight = FontWeight.Medium
     ),
     displayMedium = baseline.displayMedium.copy(
-        fontFamily = pretendardFontFamily, fontWeight = FontWeight.Bold
+        fontFamily = displayFontFamily, fontWeight = FontWeight.Medium
     ),
     displaySmall = baseline.displaySmall.copy(
-        fontFamily = pretendardFontFamily, fontWeight = FontWeight.SemiBold
+        fontFamily = displayFontFamily, fontWeight = FontWeight.Medium
     ),
     headlineLarge = baseline.headlineLarge.copy(
-        fontFamily = pretendardFontFamily, fontWeight = FontWeight.Bold
+        fontFamily = displayFontFamily, fontWeight = FontWeight.Medium
     ),
     headlineMedium = baseline.headlineMedium.copy(
-        fontFamily = pretendardFontFamily, fontWeight = FontWeight.Bold
+        fontFamily = displayFontFamily, fontWeight = FontWeight.Medium
     ),
     headlineSmall = baseline.headlineSmall.copy(
-        fontFamily = pretendardFontFamily, fontWeight = FontWeight.Medium
+        fontFamily = displayFontFamily, fontWeight = FontWeight.Medium
     ),
     titleLarge = baseline.titleLarge.copy(
         fontFamily = pretendardFontFamily, fontWeight = FontWeight.Bold

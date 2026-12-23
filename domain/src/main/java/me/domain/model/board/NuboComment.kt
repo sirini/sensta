@@ -9,8 +9,7 @@ data class NuboComment(
     val replyUid: Int,
     val postUid: Int,
     val writer: NuboWriter,
-    val like: Int,
-    val liked: Boolean,
+    val reactions: NuboReactionState,
     val submitted: LocalDateTime,
     val status: Int,
     val content: String

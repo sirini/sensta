@@ -1,6 +1,7 @@
 package me.domain.usecase.view
 
 import kotlinx.coroutines.flow.flow
+import me.domain.model.board.NuboBoard
 import me.domain.repository.NuboBoardRepository
 import javax.inject.Inject
 
@@ -11,8 +12,9 @@ class GetPostViewUseCase @Inject constructor(
     operator fun invoke(
         postUid: Int,
         token: String,
-        needUpdateHit: Boolean = false
+        needUpdateHit: Boolean = false,
+        board: NuboBoard = NuboBoard.PHOTO
     ) = flow {
-        emit(repository.getPost(postUid = postUid, token = token, needUpdateHit = needUpdateHit))
+        emit(repository.getPost(postUid, token, needUpdateHit, board))
     }
 }

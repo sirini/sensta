@@ -25,8 +25,12 @@ fun ViewPostTag(tag: NuboTag, onTagClick: () -> Unit = {}) {
     Button(
         onClick = onTagClick,
         contentPadding = PaddingValues(0.dp),
-        modifier = Modifier.height(24.dp),
-        colors = ButtonDefaults.buttonColors(MaterialTheme.colorScheme.secondary.copy(alpha = 0.5f))
+        shape = MaterialTheme.shapes.small,
+        modifier = Modifier.height(32.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        )
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,

@@ -33,7 +33,9 @@ import me.sensta.util.NewlineTagHandler
 import me.sensta.viewmodel.local.LocalAuthViewModel
 import me.sensta.viewmodel.local.LocalCommentViewModel
 import me.sensta.viewmodel.local.LocalCommonViewModel
+import me.sensta.viewmodel.local.LocalReactionViewModel
 import me.sensta.ui.common.CommonDialog
+import me.sensta.ui.common.ReactionBar
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
 import me.sensta.ui.screen.view.ViewPostCommentDialog
@@ -43,6 +45,7 @@ fun CommentCardBody(comment: NuboComment) {
     val authViewModel = LocalAuthViewModel.current
     val commentViewModel = LocalCommentViewModel.current
     val commonViewModel = LocalCommonViewModel.current
+    val reactionViewModel = LocalReactionViewModel.current
     val navController = LocalNavController.current
     val user by authViewModel.user
     var showEditDialog by remember(comment.uid) { mutableStateOf(false) }
@@ -59,6 +62,13 @@ fun CommentCardBody(comment: NuboComment) {
             .padding(12.dp)
     ) {
         Text(text = text)
+        if (comment.uid > 0 && comment.status == 0 && comment.content != "(deleted)") {
+            ReactionBar(
+                state = comment.reactions,
+                onSelect = { reactionViewModel.toggle(commentViewModel.board, comment, it) },
+                modifier = Modifier.padding(top = 12.dp)
+            )
+        }
         Spacer(modifier = Modifier.height(8.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -80,7 +90,7 @@ fun CommentCardBody(comment: NuboComment) {
                         if (!user.hasCompleteSession) {
                             navController.navigate(Screen.Login.route) { launchSingleTop = true }
                         } else {
-                            commonViewModel.openReplyCommentDialog(comment)
+                            commonViewModel.openReplyCommentDialog(comment, commentViewModel.board)
                         }
                     }) {
                         Icon(

@@ -8,7 +8,6 @@ import androidx.compose.material.icons.outlined.CameraAlt
 import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -41,7 +40,7 @@ fun WriterName(
             Icon(
                 imageVector = if (badge.key == "sensta-app") Icons.Outlined.CameraAlt else Icons.Outlined.WorkspacePremium,
                 contentDescription = "${badge.name}: ${badge.description}",
-                tint = if (badge.key == "sensta-app") MaterialTheme.colorScheme.primary else color,
+                tint = color,
                 modifier = Modifier.size(15.dp)
             )
         }

@@ -2,7 +2,11 @@ package me.sensta.ui.navigation.topbar
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -17,8 +21,20 @@ import me.data.env.Env
 import me.sensta.ui.common.LocalScrollBehavior
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
-import me.sensta.ui.theme.oleoScriptFontFamily
+import me.sensta.ui.theme.displayFontFamily
 import me.sensta.viewmodel.local.LocalNotificationViewModel
+
+// 목록에서 한 단계 들어온 화면에만 뒤로 가기를 보여 준다.
+private val detailRoutes = setOf(
+    Screen.View.route,
+    Screen.News.ARTICLE_ROUTE,
+    Screen.User.route,
+    Screen.UserMessage.route,
+    Screen.Messages.route,
+    Screen.Notification.route,
+    Screen.Version.route,
+    Screen.PasswordReset.route
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -32,6 +48,7 @@ fun TopBar() {
     val showNotificationIcon = currentRoute != Screen.Login.route
     val sectionTitle = when (currentRoute) {
         Screen.Explorer.route -> "DISCOVER"
+        Screen.News.route, Screen.News.ARTICLE_ROUTE -> "NEWSROOM"
         Screen.Messages.route -> "DIRECT MESSAGES"
         Screen.Upload.route -> "PUBLISH"
         Screen.Profile.route -> "PROFILE"
@@ -45,6 +62,16 @@ fun TopBar() {
     }
 
     TopAppBar(
+        navigationIcon = {
+            if (currentRoute in detailRoutes && navController.previousBackStackEntry != null) {
+                IconButton(onClick = { navController.popBackStack() }) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Default.ArrowBack,
+                        contentDescription = "뒤로"
+                    )
+                }
+            }
+        },
         title = {
             Column(
                 modifier = Modifier.clickable {
@@ -57,8 +84,8 @@ fun TopBar() {
                 Text(
                     text = Env.TITLE.uppercase(),
                     style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = oleoScriptFontFamily,
-                        fontWeight = FontWeight.Bold,
+                        fontFamily = displayFontFamily,
+                        fontWeight = FontWeight.Medium,
                         letterSpacing = 0.sp
                     )
                 )
@@ -75,7 +102,7 @@ fun TopBar() {
         scrollBehavior = scrollBehavior,
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.background,
-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.96f)
+            scrolledContainerColor = MaterialTheme.colorScheme.background
         ),
         actions = {
             if (showNotificationIcon) {

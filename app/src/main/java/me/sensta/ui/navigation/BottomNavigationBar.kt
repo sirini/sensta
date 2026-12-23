@@ -27,7 +27,7 @@ import me.sensta.viewmodel.local.LocalAuthViewModel
 @Composable
 fun BottomNavigationBar() {
     val navController = LocalNavController.current
-    val screens = listOf(Screen.Home, Screen.Explorer, Screen.Upload)
+    val screens = listOf(Screen.Home, Screen.News, Screen.Explorer, Screen.Upload)
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val authViewModel = LocalAuthViewModel.current
     val user by authViewModel.user
@@ -51,7 +51,7 @@ fun BottomNavigationBar() {
                     NavigationBarItem(
                         icon = { Icon(screen.icon, contentDescription = screen.title) },
                         label = { Text(screen.title) },
-                        selected = navBackStackEntry?.destination?.route == screen.route,
+                        selected = navBackStackEntry?.destination?.route.belongsTo(screen),
                         onClick = {
                             if (navBackStackEntry?.destination?.route != screen.route) {
                                 navController.navigate(screen.route) {
@@ -94,3 +94,7 @@ fun BottomNavigationBar() {
         }
     }
 }
+
+// 기사 화면도 소식 탭에 속한 것으로 표시한다.
+internal fun String?.belongsTo(screen: Screen): Boolean =
+    this == screen.route || (screen == Screen.News && this == Screen.News.ARTICLE_ROUTE)

@@ -12,6 +12,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import me.data.env.Env
+import me.domain.model.board.NuboBoard
 import me.domain.model.board.NuboBoardViewResponse
 import me.domain.model.board.NuboModifyPostParam
 import me.domain.model.board.NuboTagSuggestion
@@ -83,11 +84,21 @@ class PostViewViewModel @Inject constructor(
                     is NuboResponse.Success -> NuboResponse.Success(
                         boardStateSync.applyToPostView(response.data, requestRevision)
                     )
-                    else -> response
+                    else -> {
+                        // 푸시에는 게시판 정보가 없으므로 사진이 아니면 소식인지 확인한다.
+                        if (response is NuboResponse.Error && isNewsPost(postUid, token)) {
+                            _uiEvent.emit(ViewUiEvent.OpenNews(postUid))
+                            return@collect
+                        }
+                        response
+                    }
                 }
             }
         }
     }
+
+    private suspend fun isNewsPost(postUid: Int, token: String): Boolean =
+        getPostViewUseCase(postUid, token, board = NuboBoard.NEWS).first() is NuboResponse.Success
 
     // 게시글 내용 업데이트
     fun refresh(postUid: Int) = loadPostView(postUid = postUid)

@@ -3,6 +3,9 @@ package me.sensta.sync
 import me.domain.model.board.NuboCategory
 import me.domain.model.board.NuboComment
 import me.domain.model.board.NuboPost
+import me.domain.model.board.NuboReaction.FIRE
+import me.domain.model.board.NuboReaction.LIKE
+import me.domain.model.board.NuboReactionState
 import me.domain.model.common.NuboWriter
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -13,66 +16,51 @@ import java.time.LocalDateTime
 class BoardStateSyncTest {
     private val writer = NuboWriter(7, "작가", "", "")
 
+    private val before = NuboReactionState(mapOf(LIKE to 3), mine = null)
+    private val after = before.transitionTo(LIKE)
+
     @Test
-    fun `좋아요 변경은 횟수를 한 번만 보정한다`() {
-        val post = post(liked = false, like = 3)
-        val mutation = BoardMutation.PostLikeChanged(postUid = post.uid, liked = true)
+    fun `리액션 변경을 거듭 적용해도 결과가 같다`() {
+        val mutation = BoardMutation.PostReactionChanged(postUid = 10, state = after)
 
-        val changed = requireNotNull(post.applyMutation(mutation))
-        val appliedAgain = requireNotNull(changed.applyMutation(mutation))
+        val changed = requireNotNull(post().applyMutation(mutation))
 
-        assertTrue(changed.liked)
-        assertEquals(4, changed.like)
-        assertEquals(changed, appliedAgain)
+        assertEquals(after, changed.reactions)
+        assertEquals(changed, changed.applyMutation(mutation))
     }
 
     @Test
-    fun `서버의 이전 좋아요 값에도 현재 사용자 동작을 덮어쓴다`() {
+    fun `요청이 끝나기 전에는 조회 결과보다 내 리액션을 우선한다`() {
         val sync = BoardStateSync()
-        sync.changePostLike(postUid = 10, liked = true)
+        sync.changePostReaction(10, after, settled = false)
 
-        val stale = requireNotNull(sync.applyToPost(post(liked = false, like = 3)))
-        val alreadyUpdated = requireNotNull(sync.applyToPost(post(liked = true, like = 4)))
-
-        assertTrue(stale.liked)
-        assertEquals(4, stale.like)
-        assertEquals(4, alreadyUpdated.like)
+        assertEquals(after, requireNotNull(sync.applyToPost(post(reactions = before))).reactions)
     }
 
     @Test
-    fun `stale post response does not double count a rapid like reversal`() {
+    fun `확정 전에 시작한 조회만 무시하고 이후 서버 값은 받아들인다`() {
         val sync = BoardStateSync()
-        sync.applyToPost(post(liked = true, like = 1))
+        val staleRevision = sync.revision
+        sync.changePostReaction(10, after, settled = false)
+        sync.changePostReaction(10, after, settled = true)
+        // 확정한 뒤 웹에서 리액션을 바꾼 경우
+        val fromWeb = NuboReactionState(mapOf(LIKE to 3, FIRE to 1), mine = FIRE)
 
-        sync.changePostLike(postUid = 10, liked = false, expectedLikeCount = 0)
-        assertEquals(0, requireNotNull(sync.applyToPost(post(liked = true, like = 1))).like)
-
-        sync.changePostLike(postUid = 10, liked = true, expectedLikeCount = 1)
-        val staleResponse = requireNotNull(sync.applyToPost(post(liked = false, like = 1)))
-
-        assertTrue(staleResponse.liked)
-        assertEquals(1, staleResponse.like)
-    }
-
-    @Test
-    fun `stale comment response does not double count a rapid like reversal`() {
-        val sync = BoardStateSync()
-        sync.applyToComments(10, listOf(comment(liked = true, like = 1)))
-
-        sync.changeCommentLike(commentUid = 31, liked = false, expectedLikeCount = 0)
         assertEquals(
-            0,
-            sync.applyToComments(10, listOf(comment(liked = true, like = 1))).single().like
+            after,
+            requireNotNull(sync.applyToPost(post(reactions = before), staleRevision)).reactions
         )
+        assertEquals(fromWeb, requireNotNull(sync.applyToPost(post(reactions = fromWeb))).reactions)
+    }
 
-        sync.changeCommentLike(commentUid = 31, liked = true, expectedLikeCount = 1)
-        val staleResponse = sync.applyToComments(
-            10,
-            listOf(comment(liked = false, like = 1))
-        ).single()
+    @Test
+    fun `댓글 리액션도 확정 전에는 이전 응답으로 되돌아가지 않는다`() {
+        val sync = BoardStateSync()
+        sync.changeCommentReaction(31, after, settled = false)
 
-        assertTrue(staleResponse.liked)
-        assertEquals(1, staleResponse.like)
+        val applied = sync.applyToComments(10, listOf(comment(reactions = before))).single()
+
+        assertEquals(after, applied.reactions)
     }
 
     @Test
@@ -144,20 +132,22 @@ class BoardStateSyncTest {
     }
 
     @Test
-    fun `댓글 좋아요와 삭제도 원본 모델을 직접 바꾼다`() {
+    fun `댓글 리액션과 삭제도 원본 모델을 직접 바꾼다`() {
         val liked = listOf(comment()).applyCommentMutation(
-            BoardMutation.CommentLikeChanged(commentUid = 31, liked = true)
+            BoardMutation.CommentReactionChanged(commentUid = 31, state = after)
         )
         val removed = liked.applyCommentMutation(
             BoardMutation.CommentRemoved(commentUid = 31, postUid = 10, keepPlaceholder = false)
         )
 
-        assertTrue(liked.single().liked)
-        assertEquals(1, liked.single().like)
+        assertEquals(after, liked.single().reactions)
         assertTrue(removed.isEmpty())
     }
 
-    private fun post(liked: Boolean = false, like: Int = 0, comment: Int = 0) = NuboPost(
+    private fun post(
+        reactions: NuboReactionState = NuboReactionState(),
+        comment: Int = 0
+    ) = NuboPost(
         uid = 10,
         title = "제목",
         content = "내용",
@@ -167,18 +157,16 @@ class BoardStateSyncTest {
         category = NuboCategory(5, "사진"),
         cover = "",
         comment = comment,
-        like = like,
-        liked = liked,
+        reactions = reactions,
         writer = writer
     )
 
-    private fun comment(uid: Int = 31, liked: Boolean = false, like: Int = 0) = NuboComment(
+    private fun comment(uid: Int = 31, reactions: NuboReactionState = NuboReactionState()) = NuboComment(
         uid = uid,
         replyUid = uid,
         postUid = 10,
         writer = writer,
-        like = like,
-        liked = liked,
+        reactions = reactions,
         submitted = LocalDateTime.of(2026, 9, 1, 12, 0),
         status = 0,
         content = "댓글 내용"

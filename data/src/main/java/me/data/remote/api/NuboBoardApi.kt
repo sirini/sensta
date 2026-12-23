@@ -1,12 +1,13 @@
 package me.data.remote.api
 
-import me.data.remote.dto.board.BoardLikeRequestDto
 import me.data.remote.dto.board.BoardListResponseDto
+import me.data.remote.dto.board.BoardReactionRequestDto
 import me.data.remote.dto.board.BoardViewResponseDto
-import me.data.remote.dto.board.CommentLikeRequestDto
 import me.data.remote.dto.board.CommentListResponseDto
+import me.data.remote.dto.board.CommentReactionRequestDto
 import me.data.remote.dto.board.EditorConfigResponseDto
 import me.data.remote.dto.board.ModifyCommentRequestDto
+import me.data.remote.dto.board.ReactionResponseDto
 import me.data.remote.dto.board.RecentHashtagResponseDto
 import me.data.remote.dto.board.PublicUserSummaryResponseDto
 import me.data.remote.dto.board.RemovePostRequestDto
@@ -70,12 +71,12 @@ interface NuboBoardApi {
         @Query("keyword") keyword: String
     ): BoardListResponseDto
 
-    // 게시글에 좋아요 누르기
-    @PATCH("board/like")
-    suspend fun likePost(
+    // 게시글 리액션 남기기, 바꾸기, 취소하기
+    @PATCH("board/reaction")
+    suspend fun setPostReaction(
         @Header("Authorization") authorization: String,
-        @Body request: BoardLikeRequestDto
-    ): ResponseNothingDto
+        @Body request: BoardReactionRequestDto
+    ): ReactionResponseDto
 
     // 최근 사용된 해시태그들 목록 가져오기
     @GET("board/tag/recent")
@@ -115,12 +116,13 @@ interface NuboBoardApi {
         @Query("needUpdateHit") needUpdateHit: Int,
         @Query("latestLimit") latestLimit: Int
     ): BoardViewResponseDto
-    // 댓글에 좋아요 누르기
-    @PATCH("comment/like")
-    suspend fun likeComment(
+
+    // 댓글 리액션 남기기, 바꾸기, 취소하기
+    @PATCH("comment/reaction")
+    suspend fun setCommentReaction(
         @Header("Authorization") authorization: String,
-        @Body request: CommentLikeRequestDto
-    ): ResponseNothingDto
+        @Body request: CommentReactionRequestDto
+    ): ReactionResponseDto
 
     // 댓글 삭제하기
     @DELETE("comment/remove")

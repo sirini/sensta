@@ -12,7 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.data.env.Env
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 
 @Composable
 fun PhotoError(
@@ -30,7 +30,7 @@ fun PhotoError(
             )
             Text(
                 text = Env.DOMAIN,
-                fontFamily = robotoSlabFontFamily,
+                fontFamily = displayFontFamily,
                 fontSize = 12.sp,
                 modifier = Modifier.padding(top = 8.dp, bottom = 32.dp)
             )

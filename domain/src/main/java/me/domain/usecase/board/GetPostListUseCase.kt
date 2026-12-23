@@ -1,6 +1,7 @@
 package me.domain.usecase.board
 
 import kotlinx.coroutines.flow.flow
+import me.domain.model.board.NuboBoard
 import me.domain.model.board.NuboGetPostsParam
 import me.domain.repository.NuboBoardRepository
 import javax.inject.Inject
@@ -13,7 +14,8 @@ class GetPostListUseCase @Inject constructor(
         page: Int,
         option: Int,
         keyword: String,
-        token: String
+        token: String,
+        board: NuboBoard = NuboBoard.PHOTO
     ) = flow {
         emit(
             repository.getPosts(
@@ -21,7 +23,8 @@ class GetPostListUseCase @Inject constructor(
                     page = page,
                     option = option,
                     keyword = keyword,
-                    token = token
+                    token = token,
+                    board = board
                 )
             )
         )

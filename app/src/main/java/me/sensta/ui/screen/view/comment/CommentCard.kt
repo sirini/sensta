@@ -11,11 +11,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import me.domain.model.board.NuboComment
-import me.sensta.viewmodel.local.LocalCommentViewModel
 
 @Composable
 fun CommentCard(comment: NuboComment) {
-    val commentViewModel = LocalCommentViewModel.current
     val isReply = comment.replyUid > 0 && comment.replyUid != comment.uid
 
     Card(
@@ -24,7 +22,7 @@ fun CommentCard(comment: NuboComment) {
             .fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surface
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
         border = androidx.compose.foundation.BorderStroke(
             1.dp,
@@ -34,9 +32,7 @@ fun CommentCard(comment: NuboComment) {
             defaultElevation = 0.dp
         )
     ) {
-        CommentCardHeader(comment, comment.liked, comment.like, isReply) {
-            commentViewModel.like(comment.uid, !comment.liked, comment.like)
-        }
+        CommentCardHeader(comment, isReply)
         CommentCardBody(comment)
     }
     Spacer(modifier = Modifier.height(12.dp))

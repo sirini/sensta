@@ -118,7 +118,7 @@ fun UserPhotoGrid(posts: List<NuboPost>) {
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "좋아요 ${post.like} · 댓글 ${post.comment}",
+                        text = "리액션 ${post.reactions.total} · 댓글 ${post.comment}",
                         style = MaterialTheme.typography.labelSmall,
                         color = onMedia.copy(alpha = 0.76f)
                     )

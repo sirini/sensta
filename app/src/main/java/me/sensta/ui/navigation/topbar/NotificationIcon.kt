@@ -15,10 +15,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
+import me.sensta.ui.theme.LocalSenstaExtendedColors
 
 @Composable
 fun NotificationIcon(hasNotification: Boolean) {
@@ -36,14 +36,14 @@ fun NotificationIcon(hasNotification: Boolean) {
             if (hasNotification) {
                 Icon(
                     imageVector = Icons.Default.Notifications,
-                    contentDescription = "New notification",
+                    contentDescription = "읽지 않은 알림",
                     tint = MaterialTheme.colorScheme.onBackground
                 )
 
                 Box(
                     modifier = Modifier
                         .size(12.dp)
-                        .background(Color.Red, shape = CircleShape)
+                        .background(LocalSenstaExtendedColors.current.dot, shape = CircleShape)
                         .border(
                             2.dp,
                             color = MaterialTheme.colorScheme.background,
@@ -55,7 +55,7 @@ fun NotificationIcon(hasNotification: Boolean) {
             } else {
                 Icon(
                     imageVector = Icons.Default.NotificationsNone,
-                    contentDescription = "No new notification",
+                    contentDescription = "알림",
                     modifier = Modifier.size(30.dp),
                     tint = MaterialTheme.colorScheme.onBackground
                 )

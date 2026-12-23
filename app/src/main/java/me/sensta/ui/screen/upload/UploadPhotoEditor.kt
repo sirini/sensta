@@ -41,7 +41,7 @@ import coil.compose.AsyncImage
 import me.sensta.editor.EditablePhoto
 import me.sensta.editor.PhotoFilter
 import me.sensta.editor.PhotoFilterMatrix
-import me.sensta.ui.theme.robotoSlabFontFamily
+import me.sensta.ui.theme.displayFontFamily
 import me.sensta.viewmodel.local.LocalUploadViewModel
 import me.sensta.viewmodel.state.UploadState
 
@@ -63,7 +63,7 @@ fun UploadPhotoEditor(onCrop: (Int, Uri) -> Unit) {
         Text(
             text = "EDIT YOUR PHOTOS",
             modifier = Modifier.align(Alignment.CenterHorizontally),
-            fontFamily = robotoSlabFontFamily
+            fontFamily = displayFontFamily
         )
         Text(
             text = "${selectedIndex + 1} / ${photos.size}",

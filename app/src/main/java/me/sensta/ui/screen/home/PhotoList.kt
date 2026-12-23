@@ -1,6 +1,5 @@
 package me.sensta.ui.screen.home
 
-import android.widget.Toast
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,7 +14,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import me.domain.model.board.NuboPost
 import me.sensta.ui.screen.home.post.PostCard
 import me.sensta.viewmodel.local.LocalHomeViewModel
@@ -24,7 +22,6 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PhotoList(posts: List<NuboPost>) {
-    val context = LocalContext.current
     val homeViewModel = LocalHomeViewModel.current
     val isLoading by homeViewModel.isLoadingMore
     val feedIndex by homeViewModel.feedIndex
@@ -55,7 +52,6 @@ fun PhotoList(posts: List<NuboPost>) {
                 isRefreshing = isLoading,
                 onRefresh = {
                     homeViewModel.refresh(resetPaging = true)
-                    Toast.makeText(context, "최근 사진들을 불러왔습니다.", Toast.LENGTH_SHORT).show()
                 }
             )
     ) {
@@ -64,7 +60,11 @@ fun PhotoList(posts: List<NuboPost>) {
             key = { posts[it].uid },
             modifier = Modifier.fillMaxSize()
         ) { page ->
-            PostCard(post = posts[page])
+            PostCard(
+                post = posts[page],
+                isCurrent = pagerState.settledPage == page,
+                pageOffset = { pagerState.getOffsetDistanceInPages(page) }
+            )
         }
 
         if (isLoading) {

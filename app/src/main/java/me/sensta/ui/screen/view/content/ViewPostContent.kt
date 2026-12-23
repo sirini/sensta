@@ -29,6 +29,9 @@ import androidx.core.text.parseAsHtml
 import me.domain.model.board.NuboBoardViewResult
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
+import me.sensta.article.decodeEntities
+import me.sensta.ui.screen.home.post.PostCardHeader
+import me.sensta.ui.theme.LocalSenstaExtendedColors
 import me.sensta.util.CustomTime
 import me.sensta.util.NewlineTagHandler
 import me.sensta.viewmodel.local.LocalExplorerViewModel
@@ -38,6 +41,7 @@ import java.util.Locale
 fun ViewPostContent(result: NuboBoardViewResult) {
     val navController = LocalNavController.current
     val explorerViewModel = LocalExplorerViewModel.current
+    val extendedColors = LocalSenstaExtendedColors.current
     val tagScrollState = rememberScrollState()
     val text = result.post.content.parseAsHtml(
         HtmlCompat.FROM_HTML_MODE_LEGACY,
@@ -49,15 +53,27 @@ fun ViewPostContent(result: NuboBoardViewResult) {
         modifier = Modifier
             .padding(start = 12.dp, end = 12.dp, top = 8.dp)
             .fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.extraSmall,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        )
+            containerColor = extendedColors.placard,
+            contentColor = extendedColors.onPlacard
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
+        // 전시장의 작품 설명표처럼 제목, 작가, 설명을 한 장에 담는다.
         Text(
-            text = text,
-            modifier = Modifier.padding(12.dp)
+            text = result.post.title.decodeEntities(),
+            style = MaterialTheme.typography.headlineSmall,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 20.dp)
         )
+        PostCardHeader(writer = result.post.writer)
+        if (text.isNotEmpty()) {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)
+            )
+        }
 
         Spacer(modifier = Modifier.height(8.dp))
 
@@ -71,7 +87,7 @@ fun ViewPostContent(result: NuboBoardViewResult) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .horizontalScroll(tagScrollState)
-                        .padding(start = 12.dp, end = 36.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = 20.dp, end = 36.dp, top = 8.dp, bottom = 8.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     result.tags.forEach { tag ->
@@ -95,7 +111,7 @@ fun ViewPostContent(result: NuboBoardViewResult) {
                                 Brush.horizontalGradient(
                                     colors = listOf(
                                         Color.Transparent,
-                                        MaterialTheme.colorScheme.surfaceContainerLow
+                                        extendedColors.placard
                                     )
                                 )
                             )
@@ -114,7 +130,7 @@ fun ViewPostContent(result: NuboBoardViewResult) {
                 text = "${
                     String.format(Locale.KOREAN, "%,d", result.post.hit)
                 }번 조회      ${result.post.submitted.format(CustomTime.fullDate)}에 작성",
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 16.dp),
                 style = MaterialTheme.typography.bodySmall
             )
         }

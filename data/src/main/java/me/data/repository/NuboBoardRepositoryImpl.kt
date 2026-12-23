@@ -2,16 +2,19 @@ package me.data.repository
 
 import me.data.env.Env
 import me.data.remote.api.NuboBoardApi
-import me.data.remote.dto.board.BoardLikeRequestDto
-import me.data.remote.dto.board.CommentLikeRequestDto
+import me.data.remote.dto.board.BoardReactionRequestDto
+import me.data.remote.dto.board.CommentReactionRequestDto
 import me.data.remote.dto.board.ModifyCommentRequestDto
+import me.data.remote.dto.board.ReactionResponseDto
 import me.data.remote.dto.board.RemovePostRequestDto
 import me.data.remote.dto.board.toEntity
 import me.data.remote.dto.common.toEntity
 import me.data.remote.dto.home.toEntity
 import me.data.util.Upload
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import me.domain.model.board.NuboBoard
 import me.domain.model.board.NuboBoardViewResponse
 import me.domain.model.board.NuboComment
 import me.domain.model.board.NuboEditorConfig
@@ -20,11 +23,12 @@ import me.domain.model.board.NuboModifyCommentParam
 import me.domain.model.board.NuboModifyPostParam
 import me.domain.model.board.NuboPost
 import me.domain.model.board.NuboPublicUserSummary
+import me.domain.model.board.NuboReactionState
 import me.domain.model.board.NuboRecentHashtagResponse
+import me.domain.model.board.NuboSetReactionParam
 import me.domain.model.board.NuboStudio
 import me.domain.model.board.NuboStudioParam
 import me.domain.model.board.NuboTagSuggestion
-import me.domain.model.board.NuboUpdateLikeParam
 import me.domain.model.board.NuboWriteCommentParam
 import me.domain.model.board.NuboWritePostParam
 import me.domain.model.board.NuboWriteResponse
@@ -113,12 +117,13 @@ class NuboBoardRepositoryImpl @Inject constructor(
     // 게시글에 달린 댓글 목록 가져오기
     override suspend fun getComments(
         postUid: Int,
-        token: String
+        token: String,
+        board: NuboBoard
     ): NuboResponse<List<NuboComment>> {
         return try {
             val response = api.getComments(
                 authorization = token.toAuthorizationHeader(),
-                boardUid = Env.BOARD_UID,
+                boardUid = board.uid,
                 postUid = postUid,
                 page = 1,
                 limit = 100
@@ -151,7 +156,7 @@ class NuboBoardRepositoryImpl @Inject constructor(
         return try {
             val response = api.getPosts(
                 authorization = param.token.toAuthorizationHeader(),
-                id = Env.BOARD_ID,
+                id = param.board.id,
                 page = param.page,
                 option = param.option,
                 keyword = param.keyword
@@ -170,12 +175,13 @@ class NuboBoardRepositoryImpl @Inject constructor(
     override suspend fun getPost(
         postUid: Int,
         token: String,
-        needUpdateHit: Boolean
+        needUpdateHit: Boolean,
+        board: NuboBoard
     ): NuboResponse<NuboBoardViewResponse> {
         return try {
             val response = api.getPost(
                 authorization = token.toAuthorizationHeader(),
-                id = Env.BOARD_ID,
+                id = board.id,
                 postUid = postUid,
                 needUpdateHit = if (needUpdateHit) 1 else 0,
                 latestLimit = 3
@@ -276,38 +282,46 @@ class NuboBoardRepositoryImpl @Inject constructor(
         }
     }
 
-    // 게시글에 대한 좋아요 업데이트
-    override suspend fun updateLikePost(param: NuboUpdateLikeParam): NuboResponse<NuboResponseNothing> {
-        return try {
-            val response = api.likePost(
-                authorization = "Bearer ${param.token}",
-                request = BoardLikeRequestDto(
-                    boardUid = param.boardUid,
-                    postUid = param.targetUid,
-                    liked = param.liked != 0
-                )
+    override suspend fun setPostReaction(
+        param: NuboSetReactionParam
+    ): NuboResponse<NuboReactionState> = reactionResponse {
+        api.setPostReaction(
+            authorization = param.token.toAuthorizationHeader(),
+            request = BoardReactionRequestDto(
+                boardUid = param.board.uid,
+                postUid = param.targetUid,
+                reaction = param.reaction?.key
             )
-            NuboResponse.Success(response.toEntity())
-        } catch (e: Exception) {
-            NuboResponse.Error(message = e.localizedMessage ?: "An unexpected error occurred", cause = e)
-        }
+        )
     }
 
-    // 댓글에 대한 좋아요 업데이트
-    override suspend fun updateLikeComment(param: NuboUpdateLikeParam): NuboResponse<NuboResponseNothing> {
-        return try {
-            val response = api.likeComment(
-                authorization = "Bearer ${param.token}",
-                request = CommentLikeRequestDto(
-                    boardUid = param.boardUid,
-                    commentUid = param.targetUid,
-                    liked = param.liked != 0
-                )
+    override suspend fun setCommentReaction(
+        param: NuboSetReactionParam
+    ): NuboResponse<NuboReactionState> = reactionResponse {
+        api.setCommentReaction(
+            authorization = param.token.toAuthorizationHeader(),
+            request = CommentReactionRequestDto(
+                boardUid = param.board.uid,
+                commentUid = param.targetUid,
+                reaction = param.reaction?.key
             )
-            NuboResponse.Success(response.toEntity())
-        } catch (e: Exception) {
-            NuboResponse.Error(message = e.localizedMessage ?: "An unexpected error occurred", cause = e)
+        )
+    }
+
+    private suspend fun reactionResponse(
+        request: suspend () -> ReactionResponseDto
+    ): NuboResponse<NuboReactionState> = try {
+        val response = request()
+        val state = response.result
+        if (!response.success || state == null) {
+            NuboResponse.Error(response.error.ifBlank { "리액션을 남기지 못했습니다" })
+        } else {
+            NuboResponse.Success(state.toEntity())
         }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        NuboResponse.Error(message = e.localizedMessage ?: "리액션을 남기지 못했습니다", cause = e)
     }
 
     // 댓글 작성하기
