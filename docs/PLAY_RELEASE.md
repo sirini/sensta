@@ -76,7 +76,7 @@ $JAVA_HOME/bin/jarsigner -verify app/build/outputs/bundle/release/app-release.aa
 <ko-KR>
 사진을 더 크게, 마음은 더 다양하게 나눠 보세요.
 
-• 좋아요 외에 20가지 리액션을 사진과 댓글에 남기기
+• 좋아요를 포함한 20가지 리액션을 사진과 소식, 댓글에 남기기
 • 카메라와 사진, IT 소식을 앱에서 바로 읽는 소식 탭 추가
 • 사진을 두 번 눌러 빠르게 좋아요
 • 사진을 자르지 않고 원래 비율로 감상
