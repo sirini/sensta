@@ -119,7 +119,7 @@ fun NotificationList(notifications: List<NuboNotification>) {
                                     text = "${notification.fromUser.name}님이 ${translated.second}",
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (notification.checked) {
-                                        FontWeight.Thin
+                                        FontWeight.Normal
                                     } else {
                                         FontWeight.Bold
                                     }

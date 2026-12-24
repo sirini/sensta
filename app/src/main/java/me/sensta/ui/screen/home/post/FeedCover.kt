@@ -59,7 +59,8 @@ fun FeedCover(
                 .graphicsLayer {
                     scaleX = zoom.value
                     scaleY = zoom.value
-                    translationY = pageOffset() * size.height * PARALLAX
+                    // 페이지보다 덜 움직이게 해 드러나는 빈 부분을 항상 화면 밖에 둔다.
+                    translationY = -pageOffset() * size.height * PARALLAX
                 }
         )
     }

@@ -7,8 +7,10 @@
 - 최소 Android: 8(API 26)
 - 컴파일 SDK: Android 17(API 37)
 - 대상 Android: 16(API 36)
-- 결과물: `app/build/outputs/bundle/release/app-release.aab`(2026-12-24 서명 확인, 실제 기기 확인 전)
-- AAB SHA-256: `59ec5e9d4816794ba08a23505157a1f83350e4cca285ad408e08d36e6a43e6f8`
+- 결과물: `app/build/outputs/bundle/release/app-release.aab`(2026-12-24 실제 기기에서 찾은 문제를 고친 뒤 다시 만들고 서명 확인)
+- AAB SHA-256: `694f1ea229ba4df6544965840b5e0f959d9db3dbacfed9e234d5d5515952af0d`
+- 업로드 키 인증서 SHA-1: `EA:59:1A:AF:07:2A:44:4D:AF:86:65:84:69:6E:C0:87:AB:EA:CF:CC`
+- 같은 날 먼저 만든 2.2.0 AAB(SHA-256 `59ec5e9d…`, `a8642c1a…`)는 쓰지 않는다. 이미 Play에 올렸다면 `versionCode`를 올려 다시 만든다.
 - 직전 서명 결과물: 2.1.10 AAB, SHA-256 `7c284408e5727fe6fcde31070f1eb786c628d02475d2325be19cf51f04c31f00`
 - 권한: 인터넷, Android 13 이상의 알림
 - 자동 백업과 평문 HTTP: 비활성화
@@ -79,6 +81,7 @@ $JAVA_HOME/bin/jarsigner -verify app/build/outputs/bundle/release/app-release.aa
 • 사진을 두 번 눌러 빠르게 좋아요
 • 사진을 자르지 않고 원래 비율로 감상
 • sensta.me와 어울리는 차분한 전시장 분위기로 디자인 개편
+• 앱에서 내 사진이 삭제되지 않던 문제 수정
 </ko-KR>
 ```
 

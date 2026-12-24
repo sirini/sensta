@@ -171,7 +171,6 @@ $JAVA_HOME/bin/jarsigner -verify \
 | 문서 | 내용 |
 | --- | --- |
 | [프로젝트 상태](docs/PROJECT_STATUS.md) | 2.0 결정, 완료 작업과 남은 출시 작업 |
-| [2.2.0 디버깅 이어하기](docs/HANDOFF.md) | 새 PC·세션에서 이어서 테스트할 순서 |
 | [2.0 로드맵](docs/SENSTA_2_ROADMAP.md) | 단계별 개발 목표와 범위 |
 | [Firebase 설정](docs/FIREBASE_SETUP.md) | Android 앱 등록, FCM과 GOAPI 서비스 계정 |
 | [실제 기기 테스트](docs/DEVICE_TESTING.md) | Android 기기 연결, 설치, 업로드와 회귀 시나리오 |

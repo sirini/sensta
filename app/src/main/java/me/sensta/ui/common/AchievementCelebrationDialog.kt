@@ -91,7 +91,9 @@ fun AchievementCelebrationDialog(
                 }
 
                 Column(
-                    modifier = Modifier.padding(horizontal = 24.dp, vertical = 30.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 30.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Box(

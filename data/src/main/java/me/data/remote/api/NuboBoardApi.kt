@@ -23,6 +23,7 @@ import retrofit2.http.DELETE
 import retrofit2.http.Field
 import retrofit2.http.FormUrlEncoded
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.Header
 import retrofit2.http.Multipart
 import retrofit2.http.PATCH
@@ -85,8 +86,8 @@ interface NuboBoardApi {
         @Query("limit") limit: Int
     ): RecentHashtagResponseDto
 
-    // 게시글 삭제하기
-    @DELETE("board/remove/post")
+    // 게시글 삭제하기. @DELETE는 본문을 보낼 수 없다.
+    @HTTP(method = "DELETE", path = "board/remove/post", hasBody = true)
     suspend fun removePost(
         @Header("Authorization") authorization: String,
         @Body request: RemovePostRequestDto

@@ -195,3 +195,121 @@ adb -d logcat | rg 'Sensta-Nubo|Sensta-App|Sensta-GoogleAuth|AndroidRuntime|FATA
 ```bash
 adb -d uninstall me.sensta.debug
 ```
+
+### 2026-12-24 2.2.0 확인
+
+Galaxy S25 Edge(Android 17)에서 debug 앱과 축소(QA) 앱으로 운영 `sensta.me`를 확인했다.
+
+통과한 것:
+
+- 로그인 전 리액션 안내, 리액션 20종 선택 창, 남기기·바꾸기·취소, 비행기 모드에서 되돌리기, 화면 사이 개수 유지
+- 홈 두 번 누르기와 길게 누르기, 소식 띠와 목록 끝까지 넘기기, 태그, 원문 링크, 기사 공유
+- 사진과 소식 댓글·답글이 각각 맞는 글에 달림, 소식 알림을 목록과 푸시에서 눌러 기사 열기
+- Google 로그인, 사진 3장 업로드, 가로·세로·정사각형 상세
+- 프로필·알림·메시지 목록의 밝은·어두운 화면
+
+찾아서 고친 것:
+
+- 내 사진을 삭제하면 항상 실패함. 본문이 있는 요청을 `@DELETE`로 선언해 Retrofit이 보내기 전에 거부했다.
+  2.0.1부터 있던 문제이며 2.1.9의 세션 갱신으로는 고쳐지지 않았다. `NuboApiDeclarationTest`가 모든 API 선언을
+  검사하고, 고친 QA 앱으로 운영 글을 실제로 지워 확인했다.
+- 홈을 넘길 때 사진 위쪽에 빈 띠가 보임
+- 어두운 화면에서 리액션 선택 창을 열면 상태 표시줄 글자가 검음
+- 프로필 사진 편집 아이콘이 배경과 같은 색이라 안 보임
+- 읽은 알림 글자가 너무 가늚
+- 앱이 뒤에 있을 때 온 푸시가 `Misc` 채널로 표시됨. 이제 `활동 알림` 채널에 앱 알림 아이콘으로 온다.
+- 업적 축하창 내용이 왼쪽으로 치우침. 고친 뒤 화면은 아직 못 봤다.
+- 서버(GOAPI `448f201`): 내 댓글에 답글이 달려도 알림이 없음, 사진 여러 장의 순서가 섞임
+
+아직 못 본 것:
+
+- 업적 축하창, 대화 화면, 업로드와 나머지 가입 화면의 밝은 테마
+- 탐색 그리드가 스크롤 중 튀는지
+- 서버 배포 뒤 답글 알림과 사진 순서
+
+WSL의 debug 키는 Firebase에 등록돼 있지 않아 등록된 Windows debug 키로 서명했다.
+
+## 6. 휴대전화 없이 화면 보기
+
+에뮬레이터 없이 Robolectric으로 실제 화면을 PNG로 그릴 수 있다. 운영 서버의 공개 데이터를 읽고 조회수가
+조금 늘어난다. 임시 설정이므로 **커밋하지 않는다**.
+
+<details>
+<summary>임시 설정과 코드</summary>
+
+`app/build.gradle.kts` 끝에 붙인다.
+
+```kotlin
+android { testOptions { unitTests { isIncludeAndroidResources = true } } }
+dependencies {
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation(libs.androidx.junit)
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.ui.test.junit4)
+}
+tasks.withType<Test>().configureEach {
+    maxHeapSize = "2g"
+    maxParallelForks = 2
+    if (project.hasProperty("snap")) filter { includeTestsMatching("me.sensta.Snap*") }
+}
+```
+
+`app/src/test/java/me/sensta/SnapTest.kt`로 저장한다. 작가 이름처럼 그때의 데이터에 기대는 부분은 고친다.
+
+```kotlin
+package me.sensta
+
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Looper
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import me.sensta.ui.MainActivity
+import org.junit.*
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.*
+import java.io.File
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xhdpi")
+abstract class SnapTest {
+    @get:Rule val rule = createAndroidComposeRule<MainActivity>()
+    private val out = File("build/shots").apply { mkdirs() }
+
+    private fun settle(seconds: Double) {
+        repeat((seconds * 10).toInt()) {
+            Thread.sleep(100); shadowOf(Looper.getMainLooper()).idle(); rule.mainClock.advanceTimeBy(50)
+        }
+    }
+    private fun shot(name: String) {
+        val v = rule.activity.window.decorView
+        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
+        rule.runOnUiThread { v.draw(Canvas(b)) }
+        File(out, "$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 90, it) }
+    }
+    protected fun run(p: String) {
+        rule.mainClock.autoAdvance = false
+        settle(4.0)
+        rule.onNodeWithText("소식").performClick(); settle(1.0)
+        rule.onAllNodesWithText("탐색").onFirst().performClick(); settle(4.0); shot("$p-5explore")
+        rule.onAllNodesWithText("사진줍는다람쥐").onFirst().performClick(); settle(4.0); shot("$p-6view")
+        rule.onAllNodesWithContentDescription("리액션 추가").onFirst().performClick(); settle(1.5); shot("$p-7picker")
+        val roots = rule.onAllNodesWithText("마음에 드는 반응을 골라 보세요").fetchSemanticsNodes().size
+        println("picker nodes: $roots")
+    }
+}
+class SnapLightTest : SnapTest() { @Test fun light() = run("l") }
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-night-xhdpi")
+class SnapDarkTest : SnapTest() { @Test fun dark() = run("d") }
+```
+
+```bash
+./gradlew :app:testDebugUnitTest -Psnap   # 결과: app/build/shots
+```
+
+별도 창으로 뜨는 리액션 선택 창은 이 방법으로 찍히지 않는다.
+
+</details>

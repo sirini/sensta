@@ -110,7 +110,7 @@ fun ProfileViewImage(imageSize: Dp = 160.dp) {
                 Icon(
                     imageVector = Icons.Default.Edit,
                     contentDescription = "프로필 이미지 편집",
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = MaterialTheme.colorScheme.background,
                     modifier = Modifier.size(20.dp)
                 )
             }
