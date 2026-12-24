@@ -7,7 +7,8 @@
 - 최소 Android: 8(API 26)
 - 컴파일 SDK: Android 17(API 37)
 - 대상 Android: 16(API 36)
-- 결과물: 서명한 2.2.0 AAB는 아직 없다. 아래 순서대로 만든다.
+- 결과물: `app/build/outputs/bundle/release/app-release.aab`(2026-12-24 서명 확인, 실제 기기 확인 전)
+- AAB SHA-256: `59ec5e9d4816794ba08a23505157a1f83350e4cca285ad408e08d36e6a43e6f8`
 - 직전 서명 결과물: 2.1.10 AAB, SHA-256 `7c284408e5727fe6fcde31070f1eb786c628d02475d2325be19cf51f04c31f00`
 - 권한: 인터넷, Android 13 이상의 알림
 - 자동 백업과 평문 HTTP: 비활성화
