@@ -30,7 +30,6 @@ import me.sensta.editor.PhotoEditorState
 import me.sensta.editor.PhotoRenderer
 import me.sensta.viewmodel.state.UploadState
 import me.sensta.viewmodel.uievent.UploadUiEvent
-import me.sensta.policy.CommunityPolicyManager
 import javax.inject.Inject
 
 @HiltViewModel
@@ -38,8 +37,7 @@ class UploadViewModel @Inject constructor(
     private val getUserInfoUseCase: GetUserInfoUseCase,
     private val getEditorConfigUseCase: GetEditorConfigUseCase,
     private val getTagSuggestionsUseCase: GetTagSuggestionsUseCase,
-    private val writePostUseCase: WritePostUseCase,
-    private val communityPolicyManager: CommunityPolicyManager
+    private val writePostUseCase: WritePostUseCase
 ) : ViewModel() {
     private val _isLoading = mutableStateOf(false)
     val isLoading: State<Boolean> get() = _isLoading
@@ -80,9 +78,6 @@ class UploadViewModel @Inject constructor(
 
     private val _uploadedPostUid = mutableIntStateOf(0)
     val uploadedPostUid: State<Int> get() = _uploadedPostUid
-
-    private val _isCommunityPolicyAccepted = mutableStateOf(communityPolicyManager.isAccepted())
-    val isCommunityPolicyAccepted: State<Boolean> get() = _isCommunityPolicyAccepted
 
     private val _uiEvent = MutableSharedFlow<UploadUiEvent>()
     val uiEvent = _uiEvent.asSharedFlow()
@@ -238,12 +233,6 @@ class UploadViewModel @Inject constructor(
         _uploadState.value = state
     }
 
-    // 기존 회원도 최초 업로드 전에 현재 운영 원칙을 확인하도록 한다.
-    fun acceptCommunityPolicy(accepted: Boolean) {
-        _isCommunityPolicyAccepted.value = accepted
-        if (accepted) communityPolicyManager.accept()
-    }
-
     // 게시글 업로드
     fun beginUploadPreparation() {
         _uploadedPostUid.intValue = 0
@@ -258,11 +247,6 @@ class UploadViewModel @Inject constructor(
 
     fun upload(context: Context) {
         viewModelScope.launch {
-            if (!_isCommunityPolicyAccepted.value) {
-                _uiEvent.emit(UploadUiEvent.CommunityPolicyRequired)
-                _isLoading.value = false
-                return@launch
-            }
             val token = getUserInfoUseCase().first().token
             if (token.isEmpty()) {
                 failUploadPreparation("로그인 상태를 다시 확인해 주세요")

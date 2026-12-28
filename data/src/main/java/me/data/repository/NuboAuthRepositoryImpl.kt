@@ -6,11 +6,15 @@ import me.data.remote.dto.auth.toEntity
 import me.data.remote.dto.auth.MobileRefreshRequestDto
 import me.data.remote.dto.auth.DeleteAccountRequestDto
 import me.data.remote.dto.auth.PasswordResetRequestDto
+import me.data.remote.dto.auth.SignupRequestDto
+import me.data.remote.dto.auth.VerifyCodeRequestDto
+import me.data.remote.dto.auth.toDto
 import me.data.remote.dto.common.toEntity
 import me.data.remote.dto.common.AchievementAcknowledgeRequestDto
 import me.domain.model.auth.NuboSignin
 import me.domain.model.auth.NuboSigninResult
 import me.domain.model.auth.NuboSignup
+import me.domain.model.auth.NuboSignupConsent
 import me.domain.model.auth.NuboSignupStatus
 import me.domain.model.auth.NuboUpdateAccessToken
 import me.domain.model.auth.NuboUpdateUserInfo
@@ -162,10 +166,13 @@ class NuboAuthRepositoryImpl @Inject constructor(
         id: String,
         password: String,
         name: String,
-        invite: String
+        invite: String,
+        consent: NuboSignupConsent?
     ): NuboResponse<NuboSignup> {
         return try {
-            val response = api.signUp(id, password, name, invite).toEntity()
+            val response = api.signUp(
+                SignupRequestDto(id, password, name, invite, consent?.toDto())
+            ).toEntity()
             NuboResponse.Success(response)
         } catch (e: Exception) {
             NuboResponse.Error(message = e.localizedMessage ?: "An unexpected error occurred", cause = e)
@@ -211,11 +218,14 @@ class NuboAuthRepositoryImpl @Inject constructor(
     override suspend fun verifyCode(param: NuboVerifyCodeParam): NuboResponse<NuboResponseNothing> {
         return try {
             val response = api.verifyCode(
-                target = param.target,
-                code = param.code,
-                email = param.email,
-                password = param.password,
-                name = param.name
+                VerifyCodeRequestDto(
+                    target = param.target,
+                    code = param.code,
+                    id = param.email,
+                    password = param.password,
+                    name = param.name,
+                    consent = param.consent?.toDto()
+                )
             )
             NuboResponse.Success(response.toEntity())
         } catch (e: Exception) {

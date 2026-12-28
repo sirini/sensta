@@ -4,7 +4,7 @@
 가득 채우는 세로 피드, 작품 탐색, 사진가 프로필과 1:1 대화를 하나의 흐름으로 연결합니다. 로그인하지
 않아도 공개 작품을 감상할 수 있으며, 계정으로 사진을 공유하고 다른 사진가와 교류할 수 있습니다.
 
-현재 개발 버전은 **2.2.0**(`versionCode 34`)이며 Android 8(API 26) 이상을 지원합니다. Android 17
+현재 개발 버전은 **2.3.0**(`versionCode 35`)이며 Android 8(API 26) 이상을 지원합니다. Android 17
 SDK(API 37)로 컴파일하고 Google Play 대상 API는 Android 16(API 36)입니다.
 
 ## Sensta 2.2
@@ -171,7 +171,6 @@ $JAVA_HOME/bin/jarsigner -verify \
 | 문서 | 내용 |
 | --- | --- |
 | [프로젝트 상태](docs/PROJECT_STATUS.md) | 2.0 결정, 완료 작업과 남은 출시 작업 |
-| [다음 버전 이어하기](docs/HANDOFF.md) | 동의·소식 받기와 웹 새 기능을 앱에 맞추는 순서 |
 | [2.0 로드맵](docs/SENSTA_2_ROADMAP.md) | 단계별 개발 목표와 범위 |
 | [Firebase 설정](docs/FIREBASE_SETUP.md) | Android 앱 등록, FCM과 GOAPI 서비스 계정 |
 | [실제 기기 테스트](docs/DEVICE_TESTING.md) | Android 기기 연결, 설치, 업로드와 회귀 시나리오 |

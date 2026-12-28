@@ -16,14 +16,17 @@ import me.data.diagnostics.NuboNetworkDiagnosticsInterceptor
 import me.data.diagnostics.NuboUploadTimeoutInterceptor
 import me.data.remote.api.NuboAuthApi
 import me.data.remote.api.NuboBoardApi
+import me.data.remote.api.NuboConsentApi
 import me.data.remote.api.NuboNotificationApi
 import me.data.remote.api.NuboUserApi
 import me.data.repository.NuboAuthRepositoryImpl
 import me.data.repository.NuboBoardRepositoryImpl
+import me.data.repository.NuboConsentRepositoryImpl
 import me.data.repository.NuboNotificationRepositoryImpl
 import me.data.repository.NuboUserChatRepositoryImpl
 import me.domain.repository.NuboAuthRepository
 import me.domain.repository.NuboBoardRepository
+import me.domain.repository.NuboConsentRepository
 import me.domain.repository.NuboNotificationRepository
 import me.domain.repository.NuboUserChatRepository
 import okhttp3.MediaType.Companion.toMediaType
@@ -79,6 +82,17 @@ object NuboDataModule {
     @Singleton
     fun provideNuboUserApi(retrofit: Retrofit): NuboUserApi =
         retrofit.create(NuboUserApi::class.java)
+
+    @Provides
+    @Singleton
+    fun provideNuboConsentApi(retrofit: Retrofit): NuboConsentApi =
+        retrofit.create(NuboConsentApi::class.java)
+
+    // 동의 기록용 리포지토리 구현체 생성
+    @Provides
+    @Singleton
+    fun provideNuboConsentRepository(api: NuboConsentApi): NuboConsentRepository =
+        NuboConsentRepositoryImpl(api)
 
     // 게시글 리포지토리 구현체 생성
     @Provides

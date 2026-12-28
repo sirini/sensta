@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.AddComment
 import androidx.compose.material.icons.filled.ChatBubbleOutline
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -16,6 +17,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import me.domain.model.home.NotificationType
 import me.domain.model.home.NuboNotification
 import me.domain.repository.NuboResponse
 import me.domain.repository.handle
@@ -81,15 +83,14 @@ class NotificationViewModel @Inject constructor(
         }
     }
 
-    // 알림 내용 해석하기
-    fun translateNotification(type: Int): Pair<ImageVector, String> {
-        return when (type) {
-            0 -> Icons.Default.Favorite to "내 게시글을 좋아합니다"
-            1 -> Icons.Default.FavoriteBorder to "내 댓글을 좋아합니다"
-            2 -> Icons.AutoMirrored.Default.Comment to "내 게시글에 댓글을 남겼습니다"
-            3 -> Icons.Default.AddComment to "내 댓글에 답글을 남겼습니다"
-            else -> Icons.Default.ChatBubbleOutline to "나에게 메시지를 보냈습니다"
-        }
+    // 알림 종류에 맞는 아이콘
+    fun notificationIcon(type: Int): ImageVector = when (type) {
+        NotificationType.NOTI_LIKE_POST -> Icons.Default.Favorite
+        NotificationType.NOTI_LIKE_COMMENT -> Icons.Default.FavoriteBorder
+        NotificationType.NOTI_LEAVE_COMMENT -> Icons.AutoMirrored.Default.Comment
+        NotificationType.NOTI_REPLY_COMMENT -> Icons.Default.AddComment
+        NotificationType.NOTI_CHAT_MESSAGE -> Icons.Default.ChatBubbleOutline
+        else -> Icons.Default.Notifications
     }
 
     // 개별 알림 확인 처리하기

@@ -5,9 +5,11 @@ import me.data.remote.dto.auth.MobileRefreshRequestDto
 import me.data.remote.dto.auth.PasswordResetRequestDto
 import me.data.remote.dto.auth.SigninDto
 import me.data.remote.dto.auth.SignupDto
+import me.data.remote.dto.auth.SignupRequestDto
 import me.data.remote.dto.auth.SignupStatusResponseDto
 import me.data.remote.dto.auth.UpdateAccessTokenDto
 import me.data.remote.dto.auth.UpdateUserInfoDto
+import me.data.remote.dto.auth.VerifyCodeRequestDto
 import me.data.remote.dto.common.BooleanResponseDto
 import me.data.remote.dto.common.AchievementAcknowledgeRequestDto
 import me.data.remote.dto.common.AchievementListResponseDto
@@ -81,14 +83,8 @@ interface NuboAuthApi {
     ): SigninDto
 
     // 회원가입 하기
-    @FormUrlEncoded
     @POST("auth/signup")
-    suspend fun signUp(
-        @Field("id") email: String,
-        @Field("password") password: String,
-        @Field("name") name: String,
-        @Field("invite") invite: String
-    ): SignupDto
+    suspend fun signUp(@Body request: SignupRequestDto): SignupDto
 
     @POST("auth/logout")
     suspend fun logout(
@@ -107,15 +103,8 @@ interface NuboAuthApi {
     ): UpdateUserInfoDto
 
     // 회원가입 시 인증코드 확인하기
-    @FormUrlEncoded
     @POST("auth/verify")
-    suspend fun verifyCode(
-        @Field("target") target: Int,
-        @Field("code") code: String,
-        @Field("id") email: String,
-        @Field("password") password: String,
-        @Field("name") name: String
-    ): BooleanResponseDto
+    suspend fun verifyCode(@Body request: VerifyCodeRequestDto): BooleanResponseDto
 
     // 계정과 계정에 연결된 모든 데이터를 영구 삭제하기
     @HTTP(method = "DELETE", path = "auth/account", hasBody = true)

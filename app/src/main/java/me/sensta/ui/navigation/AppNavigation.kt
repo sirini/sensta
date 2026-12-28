@@ -11,6 +11,7 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.ime
@@ -44,13 +45,17 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
@@ -62,6 +67,8 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import me.domain.model.auth.hasCompleteSession
 import me.sensta.ui.common.LocalScrollBehavior
 import me.sensta.ui.common.AchievementCelebrationDialog
+import me.sensta.ui.consent.PolicyNoticeCard
+import me.sensta.ui.consent.WelcomeConsentDialog
 import me.sensta.ui.navigation.common.LocalNavController
 import me.sensta.ui.navigation.common.LocalSnackbar
 import me.sensta.ui.navigation.topbar.TopBar
@@ -82,11 +89,14 @@ import me.sensta.ui.screen.VersionScreen
 import me.sensta.ui.screen.ViewScreen
 import me.sensta.ui.screen.home.post.PostCardFullScreen
 import me.sensta.ui.screen.view.ViewPostCommentDialog
+import me.sensta.push.PushDestination
+import me.sensta.push.PushDestinationResolver
 import me.sensta.push.PushEvent
 import me.sensta.viewmodel.AuthViewModel
 import me.sensta.viewmodel.AchievementViewModel
 import me.sensta.viewmodel.CommentViewModel
 import me.sensta.viewmodel.CommonViewModel
+import me.sensta.viewmodel.ConsentViewModel
 import me.sensta.viewmodel.ExplorerViewModel
 import me.sensta.viewmodel.HomeViewModel
 import me.sensta.viewmodel.NewsArticleViewModel
@@ -100,6 +110,7 @@ import me.sensta.viewmodel.local.LocalAuthViewModel
 import me.sensta.viewmodel.local.LocalAchievementViewModel
 import me.sensta.viewmodel.local.LocalCommentViewModel
 import me.sensta.viewmodel.local.LocalCommonViewModel
+import me.sensta.viewmodel.local.LocalConsentViewModel
 import me.sensta.viewmodel.local.LocalExplorerViewModel
 import me.sensta.viewmodel.local.LocalHomeViewModel
 import me.sensta.viewmodel.local.LocalNewsViewModel
@@ -143,6 +154,7 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
     val achievementViewModel: AchievementViewModel = hiltViewModel()
     val commonViewModel: CommonViewModel = hiltViewModel()
     val commentViewModel: CommentViewModel = hiltViewModel()
+    val consentViewModel: ConsentViewModel = hiltViewModel()
     val explorerViewmodel: ExplorerViewModel = hiltViewModel()
     val homeViewModel: HomeViewModel = hiltViewModel()
     val newsViewModel: NewsViewModel = hiltViewModel()
@@ -162,6 +174,11 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
     val currentRoute = navBackStackEntry?.destination?.route
     val user by authViewModel.user
     val achievementQueue by achievementViewModel.queue
+    val showWelcome by consentViewModel.showWelcome
+    val policyNotice by consentViewModel.policyNotice
+    val newsletterIntro by consentViewModel.newsletterIntro
+    val isSavingConsent by consentViewModel.isSaving
+    var openedPushArticle by rememberSaveable { mutableStateOf(false) }
     val isHomeRoute = currentRoute == Screen.Home.route
     val isDarkTheme = isSystemInDarkTheme()
     val isImeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
@@ -170,6 +187,14 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
     LaunchedEffect(startDestination, initialPushEvent?.postUid) {
         initialPushEvent?.postUid?.takeIf { startDestination == Screen.View.route && it > 0 }
             ?.let(commonViewModel::updatePostUid)
+    }
+
+    LaunchedEffect(initialPushEvent) {
+        val event = initialPushEvent ?: return@LaunchedEffect
+        if (!openedPushArticle && PushDestinationResolver.resolve(event) == PushDestination.News) {
+            openedPushArticle = true
+            navController.navigate(Screen.News.article(event.postUid))
+        }
     }
 
     DisposableEffect(view, isHomeRoute, isDarkTheme) {
@@ -190,9 +215,11 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         authViewModel.refreshIfNeeded()
+        consentViewModel.loadLegal()
     }
 
     LaunchedEffect(user.uid, user.token) {
+        consentViewModel.onSession(user.uid, user.token)
         if (user.uid > 0 && user.token.isNotBlank()) {
             achievementViewModel.loadProfileAchievements(user.uid)
             achievementViewModel.check(user.token)
@@ -267,6 +294,10 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
         }
     }
 
+    LaunchedEffect(consentViewModel) {
+        consentViewModel.message.collect { Toast.makeText(context, it, Toast.LENGTH_LONG).show() }
+    }
+
     LaunchedEffect(uploadViewModel, achievementViewModel) {
         uploadViewModel.uiEvent.collect { event ->
             if (event is UploadUiEvent.PostUploaded) {
@@ -281,6 +312,7 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
         LocalAuthViewModel provides authViewModel,
         LocalCommonViewModel provides commonViewModel,
         LocalCommentViewModel provides commentViewModel,
+        LocalConsentViewModel provides consentViewModel,
         LocalExplorerViewModel provides explorerViewmodel,
         LocalHomeViewModel provides homeViewModel,
         LocalNewsViewModel provides newsViewModel,
@@ -313,35 +345,45 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
                 },
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
             ) { innerPadding ->
-                NavHost(
-                    navController = navController,
-                    startDestination = startDestination,
-                    modifier = Modifier
-                        .padding(innerPadding)
-                        .nestedScroll(scrollBehavior.nestedScrollConnection)
-                ) {
-                    composable(Screen.Config.route) { ConfigScreen() }
-                    composable(Screen.Explorer.route) { ExplorerScreen() }
-                    composable(Screen.Home.route) { HomeScreen() }
-                    composable(Screen.Login.route) { LoginScreen() }
-                    composable(Screen.Messages.route) { DirectMessageListScreen() }
-                    composable(Screen.News.route) { NewsScreen() }
-                    composable(Screen.News.ARTICLE_ROUTE) { NewsArticleScreen() }
-                    composable(Screen.Notification.route) { NotificationScreen() }
-                    composable(Screen.PasswordReset.route) { PasswordResetScreen() }
-                    composable(Screen.Profile.route) { ProfileScreen() }
-                    composable(Screen.Signup.route) { SignupScreen() }
-                    composable(Screen.Upload.route) { UploadScreen() }
-                    composable(Screen.User.route) {
-                        UserChatScreen(initialUserUid = initialPushEvent?.fromUserUid ?: 0)
+                Column(modifier = Modifier.padding(innerPadding)) {
+                    policyNotice?.takeIf { shouldShowPolicyNotice(currentRoute) }?.let { notice ->
+                        PolicyNoticeCard(
+                            notice = notice,
+                            isSaving = isSavingConsent,
+                            onAcknowledge = consentViewModel::acknowledgePolicyNotice,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                        )
                     }
-                    composable(Screen.UserMessage.route) {
-                        UserChatScreen(openMessageInitially = true)
+                    NavHost(
+                        navController = navController,
+                        startDestination = startDestination,
+                        modifier = Modifier
+                            .weight(1f)
+                            .nestedScroll(scrollBehavior.nestedScrollConnection)
+                    ) {
+                        composable(Screen.Config.route) { ConfigScreen() }
+                        composable(Screen.Explorer.route) { ExplorerScreen() }
+                        composable(Screen.Home.route) { HomeScreen() }
+                        composable(Screen.Login.route) { LoginScreen() }
+                        composable(Screen.Messages.route) { DirectMessageListScreen() }
+                        composable(Screen.News.route) { NewsScreen() }
+                        composable(Screen.News.ARTICLE_ROUTE) { NewsArticleScreen() }
+                        composable(Screen.Notification.route) { NotificationScreen() }
+                        composable(Screen.PasswordReset.route) { PasswordResetScreen() }
+                        composable(Screen.Profile.route) { ProfileScreen() }
+                        composable(Screen.Signup.route) { SignupScreen() }
+                        composable(Screen.Upload.route) { UploadScreen() }
+                        composable(Screen.User.route) {
+                            UserChatScreen(initialUserUid = initialPushEvent?.fromUserUid ?: 0)
+                        }
+                        composable(Screen.UserMessage.route) {
+                            UserChatScreen(openMessageInitially = true)
+                        }
+                        composable(Screen.View.route) {
+                            ViewScreen()
+                        }
+                        composable(Screen.Version.route) { VersionScreen() }
                     }
-                    composable(Screen.View.route) {
-                        ViewScreen()
-                    }
-                    composable(Screen.Version.route) { VersionScreen() }
                 }
 
                 // 댓글 작성하기 다이얼로그
@@ -370,7 +412,18 @@ fun AppNavigation(startDestination: String, initialPushEvent: PushEvent? = null)
                 PostCardFullScreen()
             }
 
-            achievementQueue.firstOrNull()?.let { badge ->
+            // 업로드 화면에서는 같은 내용을 업로드 단계 안에서 묻는다.
+            val welcomeVisible = showWelcome && currentRoute != Screen.Upload.route
+            if (welcomeVisible) {
+                WelcomeConsentDialog(
+                    newsletterIntro = newsletterIntro,
+                    isSaving = isSavingConsent,
+                    onAgree = consentViewModel::agreeWelcome,
+                    onLater = consentViewModel::postponeWelcome
+                )
+            }
+
+            achievementQueue.firstOrNull()?.takeIf { !welcomeVisible }?.let { badge ->
                 AchievementCelebrationDialog(
                     badge = badge,
                     remaining = achievementQueue.size - 1,
@@ -392,6 +445,15 @@ internal fun shouldShowBottomNavigation(
     currentRoute: String?,
     isImeVisible: Boolean = false
 ): Boolean = !isImeVisible && currentRoute != null && currentRoute != Screen.Home.route
+
+// 약관 변경 안내는 첫 피드와 사진 화면을 가리지 않고 목록 화면에서만 보여 준다.
+internal fun shouldShowPolicyNotice(currentRoute: String?): Boolean = currentRoute in setOf(
+    Screen.Explorer.route,
+    Screen.News.route,
+    Screen.Notification.route,
+    Screen.Messages.route,
+    Screen.Profile.route
+)
 
 internal fun shouldResumeUploadAfterLogin(
     hasCompleteSession: Boolean,

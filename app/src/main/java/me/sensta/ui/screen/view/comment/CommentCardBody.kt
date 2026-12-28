@@ -23,13 +23,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
-import androidx.core.text.HtmlCompat
-import androidx.core.text.parseAsHtml
+import coil.compose.AsyncImage
 import me.domain.model.auth.hasCompleteSession
 import me.domain.model.board.NuboComment
 import me.sensta.util.CustomTime
-import me.sensta.util.NewlineTagHandler
+import me.sensta.util.commentHtmlToText
+import me.sensta.util.splitStickers
 import me.sensta.viewmodel.local.LocalAuthViewModel
 import me.sensta.viewmodel.local.LocalCommentViewModel
 import me.sensta.viewmodel.local.LocalCommonViewModel
@@ -50,18 +51,27 @@ fun CommentCardBody(comment: NuboComment) {
     val user by authViewModel.user
     var showEditDialog by remember(comment.uid) { mutableStateOf(false) }
     var showDeleteDialog by remember(comment.uid) { mutableStateOf(false) }
-    val text = comment.content.parseAsHtml(
-        HtmlCompat.FROM_HTML_MODE_LEGACY,
-        null,
-        NewlineTagHandler()
-    ).toString()
+    val (text, stickers) = remember(comment.content) {
+        val (body, stickers) = splitStickers(comment.content)
+        body.commentHtmlToText() to stickers
+    }
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(12.dp)
     ) {
-        Text(text = text)
+        if (text.isNotEmpty()) Text(text = text)
+        stickers.forEach { sticker ->
+            AsyncImage(
+                model = sticker.url,
+                contentDescription = sticker.description,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier
+                    .padding(top = if (text.isEmpty()) 0.dp else 8.dp)
+                    .size(96.dp)
+            )
+        }
         if (comment.uid > 0 && comment.status == 0 && comment.content != "(deleted)") {
             ReactionBar(
                 state = comment.reactions,
@@ -133,7 +143,7 @@ fun CommentCardBody(comment: NuboComment) {
             label = "수정할 댓글을 입력해 주세요",
             minimumLength = 2
         ) { content ->
-            commentViewModel.modify(comment.uid, comment.postUid, content)
+            commentViewModel.modify(comment.uid, comment.postUid, content, stickers)
             showEditDialog = false
         }
     }

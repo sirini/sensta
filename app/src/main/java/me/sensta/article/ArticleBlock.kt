@@ -72,7 +72,7 @@ fun parseArticle(html: String): List<ArticleBlock> {
     return blocks
 }
 
-private fun attribute(attributes: String, name: String): String? =
+internal fun attribute(attributes: String, name: String): String? =
     Regex("""\b$name\s*=\s*["']([^"']+)["']""", RegexOption.IGNORE_CASE)
         .find(attributes)?.groupValues?.get(1)?.decodeEntities()
 

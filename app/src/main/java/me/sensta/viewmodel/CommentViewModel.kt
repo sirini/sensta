@@ -28,6 +28,7 @@ import me.sensta.sync.BoardStateSync
 import me.sensta.sync.applyCommentMutation
 import me.sensta.diagnostics.AppDiagnostics
 import java.time.LocalDateTime
+import me.sensta.util.CommentSticker
 import javax.inject.Inject
 
 @HiltViewModel
@@ -194,7 +195,13 @@ class CommentViewModel @Inject constructor(
         }
     }
 
-    fun modify(commentUid: Int, postUid: Int, content: String) {
+    // 이모티콘은 글자만 고쳐도 남아 있어야 하므로 원래 태그를 본문 뒤에 다시 붙인다.
+    fun modify(
+        commentUid: Int,
+        postUid: Int,
+        content: String,
+        stickers: List<CommentSticker> = emptyList()
+    ) {
         val board = board
         viewModelScope.launch {
             val trimmedContent = content.trim()
@@ -208,12 +215,13 @@ class CommentViewModel @Inject constructor(
                 return@launch
             }
 
+            val savedContent = editedCommentHtml(trimmedContent, stickers)
             modifyCommentUseCase(
                 NuboModifyCommentParam(
                     boardUid = board.uid,
                     postUid = postUid,
                     commentUid = commentUid,
-                    content = trimmedContent.toSafeCommentHtml(),
+                    content = savedContent,
                     token = token
                 )
             ).collect { response ->
@@ -223,7 +231,7 @@ class CommentViewModel @Inject constructor(
                     }
                 ) { result ->
                     if (result.success) {
-                        boardStateSync.editComment(commentUid, trimmedContent)
+                        boardStateSync.editComment(commentUid, savedContent)
                         _uiEvent.emit(CommentUiEvent.CommentEdited)
                     } else {
                         _uiEvent.emit(CommentUiEvent.FailedToEditComment(result.error))
@@ -240,6 +248,9 @@ class CommentViewModel @Inject constructor(
         _comments.value = NuboResponse.Success(current.applyCommentMutation(mutation))
     }
 }
+
+internal fun editedCommentHtml(content: String, stickers: List<CommentSticker>): String =
+    content.toSafeCommentHtml() + stickers.joinToString("") { "<p>${it.html}</p>" }
 
 internal fun String.toSafeCommentHtml(): String = replace("&", "&amp;")
     .replace("<", "&lt;")

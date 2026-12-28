@@ -1,13 +1,11 @@
 package me.sensta.ui.screen.upload
 
-import android.content.Intent
 import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
@@ -15,9 +13,11 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.AssistChip
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,11 +30,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.core.net.toUri
-import me.data.env.Env
 import me.domain.model.common.NuboTag
+import me.sensta.ui.consent.CONSENT_REQUIRED_MESSAGE
+import me.sensta.ui.consent.ConsentFields
 import me.sensta.ui.screen.view.content.ViewPostTag
 import me.sensta.ui.theme.displayFontFamily
+import me.sensta.viewmodel.ConsentAnswers
+import me.sensta.viewmodel.local.LocalConsentViewModel
 import me.sensta.viewmodel.local.LocalUploadViewModel
 import me.sensta.viewmodel.state.UploadState
 
@@ -49,7 +51,13 @@ fun UploadInputTag() {
     val selectedCategoryUid by uploadViewModel.selectedCategoryUid
     val isEditorConfigLoading by uploadViewModel.isEditorConfigLoading
     val editorConfigError by uploadViewModel.editorConfigError
-    val isPolicyAccepted by uploadViewModel.isCommunityPolicyAccepted
+    val consentViewModel = LocalConsentViewModel.current
+    val needsConsent by consentViewModel.uploadNeedsConsent
+    val asksAge by consentViewModel.asksAge
+    val asksNewsletter by consentViewModel.asksNewsletter
+    val newsletterIntro by consentViewModel.newsletterIntro
+    val isSavingConsent by consentViewModel.isSaving
+    var answers by remember { mutableStateOf(ConsentAnswers()) }
     var inputTag by remember { mutableStateOf("") }
 
     LaunchedEffect(inputTag) {
@@ -59,6 +67,7 @@ fun UploadInputTag() {
     Column(
         modifier = Modifier
             .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
@@ -130,7 +139,7 @@ fun UploadInputTag() {
         when {
             isEditorConfigLoading -> Text(
                 text = "업로드 설정을 확인하고 있습니다",
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall
+                style = MaterialTheme.typography.bodySmall
             )
             editorConfigError != null -> TextButton(onClick = uploadViewModel::loadEditorConfig) {
                 Text("업로드 설정을 불러오지 못했습니다 · 다시 시도")
@@ -159,39 +168,38 @@ fun UploadInputTag() {
             }
         }
 
-        if (!isPolicyAccepted) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Checkbox(
-                    checked = false,
-                    onCheckedChange = uploadViewModel::acceptCommunityPolicy
-                )
-                Text("게시물 운영 원칙을 확인하고 동의합니다")
-            }
-            Row(horizontalArrangement = Arrangement.Center) {
-                TextButton(onClick = {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, "${Env.DOMAIN}/terms".toUri()))
-                }) {
-                    Text("운영 원칙 보기")
-                }
-                TextButton(onClick = {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, "${Env.DOMAIN}/privacy".toUri()))
-                }) {
-                    Text("개인정보 처리방침")
-                }
-            }
+        if (needsConsent) {
+            Text(
+                text = "사진을 올리기 전에 한 번만 확인할게요. 게시물 운영 원칙은 이용약관에 있어요.",
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+            )
+            ConsentFields(
+                answers = answers,
+                onChange = { answers = it },
+                askAge = asksAge,
+                newsletterIntro = if (asksNewsletter) newsletterIntro else ""
+            )
         }
 
         UploadBottomRow(onBack = { uploadViewModel.setUploadState(UploadState.InputContent) }) {
-            if (!isPolicyAccepted) {
-                Toast.makeText(context, "게시물 운영 원칙에 동의해주세요.", Toast.LENGTH_SHORT).show()
+            if (isSavingConsent) {
+                return@UploadBottomRow
+            } else if (needsConsent && (!answers.terms || (asksAge && !answers.age14))) {
+                Toast.makeText(
+                    context,
+                    if (asksAge) CONSENT_REQUIRED_MESSAGE else "이용약관 동의가 필요해요",
+                    Toast.LENGTH_SHORT
+                ).show()
             } else if (tags.isEmpty()) {
                 Toast.makeText(context, "태그를 입력해주세요.", Toast.LENGTH_SHORT).show()
             } else if (editorConfig == null || selectedCategoryUid < 1) {
                 Toast.makeText(context, "업로드 설정을 먼저 불러와 주세요.", Toast.LENGTH_SHORT).show()
                 uploadViewModel.loadEditorConfig()
+            } else if (needsConsent) {
+                consentViewModel.agreeToUpload(answers) {
+                    uploadViewModel.setUploadState(UploadState.UploadCompleted)
+                }
             } else {
                 uploadViewModel.setUploadState(UploadState.UploadCompleted)
             }

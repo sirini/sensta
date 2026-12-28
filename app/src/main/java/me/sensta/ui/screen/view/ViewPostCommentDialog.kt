@@ -19,11 +19,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.core.text.HtmlCompat
-import androidx.core.text.parseAsHtml
 import me.domain.model.board.NuboComment
 import me.sensta.ui.common.CommonDialog
-import me.sensta.util.NewlineTagHandler
+import me.sensta.util.commentPreview
 
 @Composable
 fun ViewPostCommentDialog(
@@ -55,11 +53,7 @@ fun ViewPostCommentDialog(
     ) {
         Column {
             replyTarget?.let { target ->
-                val targetContent = target.content.parseAsHtml(
-                    HtmlCompat.FROM_HTML_MODE_LEGACY,
-                    null,
-                    NewlineTagHandler()
-                ).toString()
+                val targetContent = remember(target.content) { commentPreview(target.content) }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = MaterialTheme.shapes.medium,

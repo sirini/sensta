@@ -85,7 +85,7 @@ class PostViewViewModel @Inject constructor(
                         boardStateSync.applyToPostView(response.data, requestRevision)
                     )
                     else -> {
-                        // 푸시에는 게시판 정보가 없으므로 사진이 아니면 소식인지 확인한다.
+                        // 이전 서버가 보낸 푸시에는 게시판 정보가 없으므로 사진이 아니면 소식인지 확인한다.
                         if (response is NuboResponse.Error && isNewsPost(postUid, token)) {
                             _uiEvent.emit(ViewUiEvent.OpenNews(postUid))
                             return@collect

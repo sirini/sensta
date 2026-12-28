@@ -3,15 +3,15 @@
 ## 현재 빌드 기준
 
 - 패키지: `me.sensta`
-- 버전: `2.2.0` (`versionCode 34`)
+- 버전: `2.3.0` (`versionCode 35`)
 - 최소 Android: 8(API 26)
 - 컴파일 SDK: Android 17(API 37)
 - 대상 Android: 16(API 36)
-- 결과물: `app/build/outputs/bundle/release/app-release.aab`(2026-12-24 실제 기기에서 찾은 문제를 고친 뒤 다시 만들고 서명 확인)
-- AAB SHA-256: `694f1ea229ba4df6544965840b5e0f959d9db3dbacfed9e234d5d5515952af0d`
+- 결과물: `app/build/outputs/bundle/release/app-release.aab`(2026-12-28 만들고 서명 확인. 실제 기기 확인 전이며 아직 Play에 올리지 않았다)
+- AAB SHA-256: `133097f0c6493b9ad9ea6c1c375a0317059c04190ec818555deb2300450cded1`
 - 업로드 키 인증서 SHA-1: `EA:59:1A:AF:07:2A:44:4D:AF:86:65:84:69:6E:C0:87:AB:EA:CF:CC`
 - 같은 날 먼저 만든 2.2.0 AAB(SHA-256 `59ec5e9d…`, `a8642c1a…`)는 쓰지 않는다. 이미 Play에 올렸다면 `versionCode`를 올려 다시 만든다.
-- 직전 서명 결과물: 2.1.10 AAB, SHA-256 `7c284408e5727fe6fcde31070f1eb786c628d02475d2325be19cf51f04c31f00`
+- 직전 서명 결과물: 2026-12-24 Play에 제출한 2.2.0(`versionCode 34`) AAB, SHA-256 `694f1ea229ba4df6544965840b5e0f959d9db3dbacfed9e234d5d5515952af0d`
 - 권한: 인터넷, Android 13 이상의 알림
 - 자동 백업과 평문 HTTP: 비활성화
 - 릴리스 코드·리소스 축소: 활성화
@@ -60,6 +60,9 @@ $JAVA_HOME/bin/jarsigner -verify app/build/outputs/bundle/release/app-release.aa
 먼저 **내부 테스트**에 올려 실제 휴대전화에서 확인한 뒤 프로덕션으로 승격한다. 버전 코드가 이미 쓰였다는
 오류가 나오면 `app/build.gradle.kts`의 `versionCode`를 올리고 다시 빌드한다.
 
+2.3.0은 [실제 기기 테스트의 2.3.0 절](DEVICE_TESTING.md#230에서-확인할-것)을 먼저 확인한다. 웹의
+`https://sensta.me/api/legal/versions`가 배포되어 있어야 동의가 기록된다.
+
 2.2.0에서 휴대전화로 꼭 확인할 것:
 
 - 로그인 후 사진·소식·댓글에 리액션 남기기, 다른 것으로 바꾸기, 취소하기
@@ -67,6 +70,21 @@ $JAVA_HOME/bin/jarsigner -verify app/build/outputs/bundle/release/app-release.aa
 - 소식 목록 끝까지 넘기기, 기사 열기, 원문 링크, 태그, 댓글 쓰기
 - 소식에 달린 댓글 알림을 눌러 해당 기사가 열리는지
 - 사진 업로드, Google 로그인, 푸시 알림
+
+## 2.3.0 변경사항 노트
+
+권장 출시명은 `2.3.0 (35)`이다. 아래 문안은 초안이며 제출 전에 제품 소유자가 확인한다.
+
+```text
+<ko-KR>
+알림과 댓글을 더 정확하게 보여 드려요.
+
+• 댓글에 달린 이모티콘을 그림으로 표시
+• 레벨, 다시 보기 등 여러 알림이 메시지로 잘못 보이던 문제 수정
+• 소식 알림을 누르면 기사로 바로 이동
+• 약관 동의 화면을 알기 쉽게 정리하고, 내 정보에서 동의 기록 확인
+</ko-KR>
+```
 
 ## 2.2.0 변경사항 노트
 
@@ -342,7 +360,7 @@ Data safety에는 실제 운영 서버 동작을 다시 확인한 뒤 적어도 
 
 1. [운영 서버 배포](SERVER_DEPLOYMENT.md)에 따라 Sensta 2.0 계약을 포함한 NUBO·GOAPI 릴리스를
    `sensta.me`에 먼저 반영한다.
-2. 기존 Play 앱의 패키지와 최신 버전 코드를 확인하고 2.2.0의 `versionCode 34`가 더 큰지 확인한다.
+2. 기존 Play 앱의 패키지와 최신 버전 코드를 확인하고 2.3.0의 `versionCode 35`가 더 큰지 확인한다.
 3. Firebase 운영 설정, 업로드 인증서와 위 SHA-256이 일치하는 서명된 AAB를 사용한다.
 4. [Galaxy 실제 기기 테스트](DEVICE_TESTING.md)와 Play 내부 테스트에서 핵심 시나리오와 비정상 종료·ANR을 확인한다.
 5. 회사 사진 사용자 그룹으로 비공개 테스트와 피드백 수집을 진행한다.

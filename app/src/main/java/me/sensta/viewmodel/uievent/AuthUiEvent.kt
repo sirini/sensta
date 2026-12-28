@@ -20,5 +20,4 @@ sealed interface AuthUiEvent {
     data object SignupCompleted : AuthUiEvent
     data object SignupUnavailable : AuthUiEvent
     data object WrongVerificationCode : AuthUiEvent
-    data object CommunityPolicyRequired : AuthUiEvent
 }

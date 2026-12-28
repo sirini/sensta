@@ -19,6 +19,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import me.data.util.Upload
 import me.domain.model.auth.NuboSigninResult
+import me.domain.model.auth.NuboSignupConsent
 import me.domain.model.auth.NuboSignupStatus
 import me.domain.model.auth.NuboUpdateUserInfoParam
 import me.domain.model.auth.NuboVerifyCodeParam
@@ -46,7 +47,6 @@ import me.sensta.auth.GoogleCredentialClient
 import me.sensta.auth.GoogleCredentialResult
 import me.sensta.diagnostics.AppDiagnostics
 import me.sensta.push.PushTokenManager
-import me.sensta.policy.CommunityPolicyManager
 import me.sensta.util.CustomTime
 import me.sensta.util.now
 import me.sensta.viewmodel.state.LoginState
@@ -78,7 +78,6 @@ class AuthViewModel @Inject constructor(
     private val updateUserInfoUseCase: UpdateUserInfoUseCase,
     private val verifyCodeUseCase: CheckVerificationCodeUseCase,
     private val pushTokenManager: PushTokenManager,
-    private val communityPolicyManager: CommunityPolicyManager,
     private val googleCredentialClient: GoogleCredentialClient
 ) : ViewModel() {
     private val _id = mutableStateOf("")
@@ -126,8 +125,8 @@ class AuthViewModel @Inject constructor(
     private val _passwordResetError = mutableStateOf<String?>(null)
     val passwordResetError: State<String?> get() = _passwordResetError
 
-    private val _isCommunityPolicyAccepted = mutableStateOf(communityPolicyManager.isAccepted())
-    val isCommunityPolicyAccepted: State<Boolean> get() = _isCommunityPolicyAccepted
+    // 이메일 인증을 거치면 인증 요청에도 같은 동의를 실어야 기록이 남는다.
+    private var signupConsent: NuboSignupConsent? = null
 
     private val _targetUserUid = mutableIntStateOf(0)
     val targetUserUid: State<Int> get() = _targetUserUid
@@ -218,12 +217,9 @@ class AuthViewModel @Inject constructor(
     }
 
     // 회원 가입시 유효한 이름인지 확인하고, 확인되면 인증 코드 입력으로 이동 혹은 가입 완료
-    fun checkValidName() {
+    fun checkValidName(consent: NuboSignupConsent?) {
+        signupConsent = consent
         viewModelScope.launch {
-            if (!_isCommunityPolicyAccepted.value) {
-                _uiAuthEvent.emit(AuthUiEvent.CommunityPolicyRequired)
-                return@launch
-            }
             if (_name.value.isEmpty() || _name.value.length < 2) {
                 _uiAuthEvent.emit(AuthUiEvent.InvalidName)
                 return@launch
@@ -282,7 +278,8 @@ class AuthViewModel @Inject constructor(
                     code = _otp.value,
                     email = _id.value,
                     password = _pw.value,
-                    name = _name.value
+                    name = _name.value,
+                    consent = signupConsent
                 )
             ).collect {
                 it.handle { resp ->
@@ -452,12 +449,6 @@ class AuthViewModel @Inject constructor(
         }
     }
 
-    // 회원가입 전에 이용약관과 커뮤니티 운영 원칙에 동의한 상태를 보관한다.
-    fun acceptCommunityPolicy(accepted: Boolean) {
-        _isCommunityPolicyAccepted.value = accepted
-        if (accepted) communityPolicyManager.accept()
-    }
-
     // 인증코드 6자리 입력 받기
     fun setOTP(otp: String) {
         _otp.value = otp.trim()
@@ -527,7 +518,7 @@ class AuthViewModel @Inject constructor(
                 return@launch
             }
 
-            signUpUseCase(_id.value, _pw.value, _name.value, _invite.value).collect {
+            signUpUseCase(_id.value, _pw.value, _name.value, _invite.value, signupConsent).collect {
                 it.handle { resp ->
                     if (!resp.success) {
                         _uiAuthEvent.emit(AuthUiEvent.FailedToSignUp)

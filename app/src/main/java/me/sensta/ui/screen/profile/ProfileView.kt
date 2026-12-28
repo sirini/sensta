@@ -186,6 +186,8 @@ fun ProfileInfoTab() {
                 )
             }
 
+            ProfileConsentSection()
+
             Text(
                 text = "앱 정보",
                 modifier = Modifier.padding(top = 32.dp, bottom = 8.dp, start = 8.dp),

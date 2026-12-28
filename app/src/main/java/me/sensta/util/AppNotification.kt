@@ -62,9 +62,7 @@ object AppNotification {
             noti.handle { resp ->
                 resp.forEach { noti ->
                     if (!noti.checked) {
-                        val notiText = "${noti.fromUser.name}님이 ${
-                            translate(noti.type)
-                        }"
+                        val notiText = notificationText(noti.fromUser.name, noti.type)
                         if (uncheckedNotiText.isEmpty()) {
                             uncheckedNotiText = notiText
                             uncheckedNotiUid = noti.uid
@@ -121,6 +119,7 @@ object AppNotification {
             event?.notificationType?.let { putExtra("type", it.toString()) }
             putExtra("postUid", event?.postUid?.toString() ?: "0")
             putExtra("fromUserUid", event?.fromUserUid?.toString() ?: "0")
+            putExtra("boardId", event?.boardId.orEmpty())
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
         }
         return PendingIntent.getActivity(
@@ -129,16 +128,6 @@ object AppNotification {
             intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-    }
-
-    private fun translate(type: Int): String {
-        return when (type) {
-            0 -> "내 게시글을 좋아합니다"
-            1 -> "내 댓글을 좋아합니다"
-            2 -> "내 게시글에 댓글을 남겼습니다"
-            3 -> "내 댓글에 답글을 남겼습니다"
-            else -> "나에게 메시지를 보냈습니다"
-        }
     }
 
     private fun String.normalizeMessageTerminology(): String = replace("쪽지", "메시지")

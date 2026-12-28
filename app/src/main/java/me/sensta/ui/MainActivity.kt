@@ -52,6 +52,8 @@ class MainActivity : ComponentActivity() {
                     pushEvent != null -> when (PushDestinationResolver.resolve(pushEvent)) {
                         PushDestination.Chat -> Screen.User.route
                         PushDestination.Post -> Screen.View.route
+                        // 기사 화면은 홈 위에 열어 뒤로 가면 사진으로 돌아가게 한다.
+                        PushDestination.News -> Screen.Home.route
                         PushDestination.Notification -> Screen.Notification.route
                     }
                     intent.getStringExtra("navigate_to") == "notification" -> Screen.Notification.route
@@ -107,7 +109,8 @@ class MainActivity : ComponentActivity() {
         val event = PushEvent(
             notificationType = getStringExtra("type")?.toIntOrNull(),
             postUid = getStringExtra("postUid")?.toIntOrNull() ?: 0,
-            fromUserUid = getStringExtra("fromUserUid")?.toIntOrNull() ?: 0
+            fromUserUid = getStringExtra("fromUserUid")?.toIntOrNull() ?: 0,
+            boardId = getStringExtra("boardId").orEmpty()
         )
         return event.takeIf {
             it.notificationType != null || it.postUid > 0 || it.fromUserUid > 0

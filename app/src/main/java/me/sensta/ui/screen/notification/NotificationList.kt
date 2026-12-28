@@ -36,6 +36,7 @@ import me.domain.model.home.NotificationType
 import me.domain.model.home.NuboNotification
 import me.sensta.ui.navigation.Screen
 import me.sensta.ui.navigation.common.LocalNavController
+import me.sensta.util.notificationText
 import me.sensta.viewmodel.local.LocalCommonViewModel
 import me.sensta.viewmodel.local.LocalNotificationViewModel
 import me.sensta.viewmodel.local.LocalUserChatViewModel
@@ -83,6 +84,9 @@ fun NotificationList(notifications: List<NuboNotification>) {
                                         navController.navigate(Screen.UserMessage.route) {
                                             launchSingleTop = true
                                         }
+                                    } else if (notification.postUid < 1) {
+                                        // 레벨이나 이모티콘 검토 알림에는 열어 볼 글이 없다.
+                                        return@clickable
                                     } else if (notification.id == NuboBoard.NEWS.id) {
                                         navController.navigate(
                                             Screen.News.article(notification.postUid)
@@ -105,18 +109,15 @@ fun NotificationList(notifications: List<NuboNotification>) {
                                     .padding(12.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                val translated =
-                                    notiViewModel.translateNotification(notification.type)
-
                                 Icon(
-                                    imageVector = translated.first,
-                                    contentDescription = "notification icon",
+                                    imageVector = notiViewModel.notificationIcon(notification.type),
+                                    contentDescription = null,
                                     modifier = Modifier
                                         .padding(end = 12.dp)
                                 )
 
                                 Text(
-                                    text = "${notification.fromUser.name}님이 ${translated.second}",
+                                    text = notificationText(notification.fromUser.name, notification.type),
                                     style = MaterialTheme.typography.bodyMedium,
                                     fontWeight = if (notification.checked) {
                                         FontWeight.Normal
