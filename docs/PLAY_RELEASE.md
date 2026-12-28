@@ -60,8 +60,8 @@ $JAVA_HOME/bin/jarsigner -verify app/build/outputs/bundle/release/app-release.aa
 먼저 **내부 테스트**에 올려 실제 휴대전화에서 확인한 뒤 프로덕션으로 승격한다. 버전 코드가 이미 쓰였다는
 오류가 나오면 `app/build.gradle.kts`의 `versionCode`를 올리고 다시 빌드한다.
 
-2.3.0은 [실제 기기 테스트의 2.3.0 절](DEVICE_TESTING.md#230에서-확인할-것)을 먼저 확인한다. 웹의
-`https://sensta.me/api/legal/versions`가 배포되어 있어야 동의가 기록된다.
+2.3.0은 [실제 기기 테스트의 2.3.0 절](DEVICE_TESTING.md#230에서-확인할-것)을 먼저 확인한다. 동의 기록에 필요한
+`https://sensta.me/api/legal/versions`는 2026-12-28 배포했다.
 
 2.2.0에서 휴대전화로 꼭 확인할 것:
 

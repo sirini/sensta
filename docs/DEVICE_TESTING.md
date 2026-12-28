@@ -198,7 +198,7 @@ adb -d uninstall me.sensta.debug
 
 ### 2.3.0에서 확인할 것
 
-먼저 `https://sensta.me/api/legal/versions`가 JSON을 주는지 본다. 404면 웹을 배포하기 전이라 동의가 기록되지 않는다.
+먼저 `https://sensta.me/api/legal/versions`가 JSON을 주는지 본다(2026-12-28 배포). 읽지 못하면 동의가 기록되지 않는다.
 시험도 운영 서버에 남으므로 테스트 계정을 쓴다. 동의 기록은 고치거나 지울 수 없다. 축소(QA) 앱으로 확인한다.
 
 - [ ] 이메일로 가입하면 웹의 `/admin` 회원 관리에 약관, 방침, 만 14세 확인이 문서 날짜와 함께 남는다.
